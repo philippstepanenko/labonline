@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { normalizeMazeSettings, type Config } from '../shared/config';
 import type {
-  CorridorWidth,
+  CorridorWidthChoice,
   MazeAlgorithm,
   MazeAlgorithmChoice,
+  MazeDimensionChoice,
   RoomSummary,
   SendFn,
 } from '../shared/protocol';
@@ -18,10 +19,10 @@ export interface CreateRoomOptions {
   playerId: string;
   name: string;
   send: SendFn;
-  width: number;
-  height: number;
+  width: MazeDimensionChoice;
+  height: MazeDimensionChoice;
   algorithm?: MazeAlgorithmChoice;
-  corridorWidth?: CorridorWidth;
+  corridorWidth?: CorridorWidthChoice;
   algorithmPool?: MazeAlgorithm[];
 }
 

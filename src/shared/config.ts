@@ -1,7 +1,9 @@
 import type {
   CorridorWidth,
+  CorridorWidthChoice,
   MazeAlgorithm,
   MazeAlgorithmChoice,
+  MazeDimensionChoice,
 } from './protocol';
 
 export const MIN_MAZE_SIZE = 9;
@@ -18,10 +20,10 @@ export const MAZE_ALGORITHMS: readonly MazeAlgorithm[] = [
 ];
 
 export interface MazeSettings {
-  width: number;
-  height: number;
+  width: MazeDimensionChoice;
+  height: MazeDimensionChoice;
   algorithm: MazeAlgorithmChoice;
-  corridorWidth: CorridorWidth;
+  corridorWidth: CorridorWidthChoice;
   algorithmPool: MazeAlgorithm[];
 }
 
@@ -79,6 +81,27 @@ export function isCorridorWidth(value: unknown): value is CorridorWidth {
   return value === 1 || value === 2 || value === 3;
 }
 
+export function isCorridorWidthChoice(
+  value: unknown,
+): value is CorridorWidthChoice {
+  return value === 'random' || isCorridorWidth(value);
+}
+
+export function isMazeDimensionChoice(
+  value: unknown,
+): value is MazeDimensionChoice {
+  return value === 'random' || typeof value === 'number';
+}
+
+function normalizeDimensionChoice(
+  value: unknown,
+): MazeDimensionChoice | null {
+  if (value === 'random') return 'random';
+  if (typeof value !== 'number') return null;
+
+  return normalizeMazeSize(value);
+}
+
 function normalizeAlgorithmPool(
   algorithm: MazeAlgorithmChoice,
   pool: unknown,
@@ -103,16 +126,8 @@ export function normalizeMazeSettings(input: {
   corridorWidth?: unknown;
   algorithmPool?: unknown;
 }): MazeSettingsResult {
-  if (typeof input.width !== 'number' || typeof input.height !== 'number') {
-    return {
-      ok: false,
-      code: 'bad_size',
-      message: 'Размер должен быть целым числом от 9 до 21',
-    };
-  }
-
-  const width = normalizeMazeSize(input.width);
-  const height = normalizeMazeSize(input.height);
+  const width = normalizeDimensionChoice(input.width);
+  const height = normalizeDimensionChoice(input.height);
   if (width === null || height === null) {
     return {
       ok: false,
@@ -135,7 +150,7 @@ export function normalizeMazeSettings(input: {
     input.corridorWidth === undefined
       ? DEFAULT_CORRIDOR_WIDTH
       : input.corridorWidth;
-  if (!isCorridorWidth(corridorWidth)) {
+  if (!isCorridorWidthChoice(corridorWidth)) {
     return {
       ok: false,
       code: 'bad_corridor',

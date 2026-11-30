@@ -151,6 +151,42 @@ describe('Настройки лабиринта в комнате', () => {
       corridorWidth: 2,
     });
   });
+
+  it('применяет случайные размер и ширину коридора при старте', () => {
+    const { sent, sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addBot('owner');
+
+    expect(
+      room.setMazeOptions('owner', {
+        width: 'random',
+        height: 'random',
+        algorithm: 'prim',
+        corridorWidth: 'random',
+      }),
+    ).toEqual({ ok: true });
+
+    expect(lastLobby(sent, 'owner')).toMatchObject({
+      mazeWidth: 'random',
+      mazeHeight: 'random',
+      corridorWidth: 'random',
+    });
+
+    room.setReady('owner', true);
+    expect(room.currentPhase).toBe('playing');
+
+    const start = (sent.get('owner') ?? []).find(
+      (message): message is Extract<ServerMessage, { type: 'start' }> =>
+        message.type === 'start',
+    );
+    expect(start).toMatchObject({
+      width: 9,
+      height: 9,
+      corridorWidth: 1,
+    });
+  });
 });
 
 describe('Боты в комнате', () => {

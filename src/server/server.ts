@@ -3,9 +3,10 @@ import http from 'node:http';
 import path from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
-  isCorridorWidth,
+  isCorridorWidthChoice,
   isMazeAlgorithm,
   isMazeAlgorithmChoice,
+  isMazeDimensionChoice,
   loadConfig,
   type Config,
 } from '../shared/config';
@@ -34,22 +35,22 @@ function isClientMessage(value: unknown): value is ClientMessage {
     case 'createRoom':
       return (
         typeof value.name === 'string' &&
-        typeof value.width === 'number' &&
-        typeof value.height === 'number' &&
+        isMazeDimensionChoice(value.width) &&
+        isMazeDimensionChoice(value.height) &&
         (value.algorithm === undefined ||
           isMazeAlgorithmChoice(value.algorithm)) &&
         (value.corridorWidth === undefined ||
-          isCorridorWidth(value.corridorWidth)) &&
+          isCorridorWidthChoice(value.corridorWidth)) &&
         (value.algorithmPool === undefined ||
           (Array.isArray(value.algorithmPool) &&
             value.algorithmPool.every(isMazeAlgorithm)))
       );
     case 'setMazeOptions':
       return (
-        typeof value.width === 'number' &&
-        typeof value.height === 'number' &&
+        isMazeDimensionChoice(value.width) &&
+        isMazeDimensionChoice(value.height) &&
         isMazeAlgorithmChoice(value.algorithm) &&
-        isCorridorWidth(value.corridorWidth) &&
+        isCorridorWidthChoice(value.corridorWidth) &&
         (value.algorithmPool === undefined ||
           (Array.isArray(value.algorithmPool) &&
             value.algorithmPool.every(isMazeAlgorithm)))

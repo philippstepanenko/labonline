@@ -30,7 +30,22 @@ export function algorithmLabel(value) {
 }
 
 function corridorLabel(width) {
+  if (width === 'random') return 'коридор случайный';
   return `коридор ${width ?? 1}`;
+}
+
+function sizeLabel(width, height) {
+  if (width === 'random' || height === 'random') return 'Случайный размер';
+  return `${width}×${height}`;
+}
+
+export function syncRandomSize(prefix) {
+  const checkbox = $(`#${prefix}-random-size`);
+  const width = $(`#${prefix}-width`);
+  const height = $(`#${prefix}-height`);
+  if (!checkbox || !width || !height) return;
+  width.disabled = checkbox.checked;
+  height.disabled = checkbox.checked;
 }
 
 export function syncAlgorithmPool(prefix) {
@@ -125,7 +140,7 @@ export function renderRooms(rooms) {
         <div class="room-info">
           <span class="room-code">${escapeHtml(room.id)}</span>
           <span class="player-name">${owner}</span>
-          <span class="tags">${room.playerCount}/${room.maxPlayers} · ${room.mazeWidth}×${room.mazeHeight} · ${mode} · ${status}</span>
+          <span class="tags">${room.playerCount}/${room.maxPlayers} · ${sizeLabel(room.mazeWidth, room.mazeHeight)} · ${mode} · ${status}</span>
         </div>
         <button type="button" data-room-id="${escapeHtml(room.id)}" ${joinable ? '' : 'disabled'}>${label}</button>
       </li>`;
@@ -149,7 +164,10 @@ export function renderLobby(message) {
   $('#lobby-owner').textContent =
     message.players.find((player) => player.id === message.ownerId)?.name ??
     '—';
-  $('#maze-size').textContent = `${message.mazeWidth}×${message.mazeHeight}`;
+  $('#maze-size').textContent = sizeLabel(
+    message.mazeWidth,
+    message.mazeHeight,
+  );
   $('#maze-mode').textContent = `${algorithmLabel(state.mazeAlgorithm)} · ${corridorLabel(state.corridorWidth)}`;
   $('#lobby-count').textContent = `${message.players.length} / ${message.maxPlayers}`;
 
@@ -182,8 +200,22 @@ export function renderLobby(message) {
   const sizeForm = $('#maze-size-form');
   const isOwner = message.ownerId === state.youId;
   sizeForm.hidden = !isOwner;
-  $('#maze-width').value = String(message.mazeWidth);
-  $('#maze-height').value = String(message.mazeHeight);
+
+  const randomSize =
+    message.mazeWidth === 'random' || message.mazeHeight === 'random';
+  $('#maze-random-size').checked = randomSize;
+  if (message.mazeWidth !== 'random') {
+    $('#maze-width').value = String(message.mazeWidth);
+  } else if (!$('#maze-width').value) {
+    $('#maze-width').value = '15';
+  }
+  if (message.mazeHeight !== 'random') {
+    $('#maze-height').value = String(message.mazeHeight);
+  } else if (!$('#maze-height').value) {
+    $('#maze-height').value = '15';
+  }
+  syncRandomSize('maze');
+
   $('#maze-algorithm').value = state.mazeAlgorithm;
   $('#maze-corridor').value = String(state.corridorWidth);
   setPoolCheckboxes('#maze-algorithm-pool', state.algorithmPool);

@@ -5,15 +5,16 @@ import { createServer, type RunningServer } from '../src/server/server';
 import { PLAYER_HUES } from '../src/shared/colors';
 import type { Config } from '../src/shared/config';
 import type {
-  CorridorWidth,
+  CorridorWidthChoice,
   MazeAlgorithm,
   MazeAlgorithmChoice,
+  MazeDimensionChoice,
   ServerMessage,
 } from '../src/shared/protocol';
 
 interface RoomSettings {
   algorithm?: MazeAlgorithmChoice;
-  corridorWidth?: CorridorWidth;
+  corridorWidth?: CorridorWidthChoice;
   algorithmPool?: MazeAlgorithm[];
 }
 
@@ -77,8 +78,8 @@ function connect(url: string): Promise<TestClient> {
 async function createRoom(
   client: TestClient,
   name: string,
-  width = 9,
-  height = 9,
+  width: MazeDimensionChoice = 9,
+  height: MazeDimensionChoice = 9,
   settings: RoomSettings = {},
 ) {
   client.send({ type: 'createRoom', name, width, height, ...settings });
@@ -290,6 +291,45 @@ describe('WebSocket-сервер', () => {
     expect(start.corridorWidth).toBe(2);
     expect(start.width).toBe(13);
     expect(start.height).toBe(15);
+  });
+
+  it('поддерживает случайные размер и ширину коридора', async () => {
+    const url = await startServer();
+
+    const first = await connect(url);
+    const second = await connect(url);
+    clients.push(first, second);
+
+    const { welcome, lobby } = await createRoom(
+      first,
+      'Аня',
+      'random',
+      'random',
+      { algorithm: 'prim', corridorWidth: 'random' },
+    );
+
+    expect(lobby).toMatchObject({
+      mazeWidth: 'random',
+      mazeHeight: 'random',
+      corridorWidth: 'random',
+    });
+
+    second.send({ type: 'joinRoom', name: 'Боря', roomId: welcome.roomId });
+    await second.waitFor((message) => message.type === 'welcome');
+    await second.waitFor(
+      (message) => message.type === 'lobby' && message.players.length === 2,
+    );
+
+    first.send({ type: 'ready', value: true });
+    second.send({ type: 'ready', value: true });
+
+    const start = await first.waitFor((message) => message.type === 'start');
+    if (start.type !== 'start') throw new Error('Ожидался start');
+    expect(start.width).toBeGreaterThanOrEqual(9);
+    expect(start.width).toBeLessThanOrEqual(21);
+    expect(start.height).toBeGreaterThanOrEqual(9);
+    expect(start.height).toBeLessThanOrEqual(21);
+    expect([1, 2, 3]).toContain(start.corridorWidth);
   });
 
   it('проверяет права владельца, размеры и уникальность имени', async () => {

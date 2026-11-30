@@ -257,4 +257,33 @@ describe('generateMaze', () => {
     });
     expect(ALGORITHMS).toContain(maze.algorithm);
   });
+
+  it('выбирает случайные размеры и ширину коридора в допустимых границах', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const maze = generateMaze(4, 'random', 'random', mulberry32(seed), {
+        algorithm: 'prim',
+        corridorWidth: 'random',
+      });
+
+      expect(maze.width).toBeGreaterThanOrEqual(9);
+      expect(maze.width).toBeLessThanOrEqual(21);
+      expect(maze.height).toBeGreaterThanOrEqual(9);
+      expect(maze.height).toBeLessThanOrEqual(21);
+      expect([1, 2, 3]).toContain(maze.corridorWidth);
+    }
+  });
+
+  it('случайные размеры и коридор детерминированы при одинаковом seed', () => {
+    const options = {
+      algorithm: 'prim' as const,
+      corridorWidth: 'random' as const,
+    };
+    const first = generateMaze(4, 'random', 'random', mulberry32(42), options);
+    const second = generateMaze(4, 'random', 'random', mulberry32(42), options);
+
+    expect(first.width).toBe(second.width);
+    expect(first.height).toBe(second.height);
+    expect(first.corridorWidth).toBe(second.corridorWidth);
+    expect(first.walls).toEqual(second.walls);
+  });
 });

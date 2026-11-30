@@ -5,6 +5,8 @@ export type PendingRole = 'choose' | 'wait' | 'respond' | null;
 export type MazeAlgorithm = 'classic' | 'prim' | 'braided' | 'wide';
 export type MazeAlgorithmChoice = MazeAlgorithm | 'random';
 export type CorridorWidth = 1 | 2 | 3;
+export type CorridorWidthChoice = CorridorWidth | 'random';
+export type MazeDimensionChoice = number | 'random';
 
 export interface Point {
   x: number;
@@ -27,10 +29,10 @@ export interface RoomSummary {
   playerCount: number;
   maxPlayers: number;
   minPlayers: number;
-  mazeWidth: number;
-  mazeHeight: number;
+  mazeWidth: MazeDimensionChoice;
+  mazeHeight: MazeDimensionChoice;
   algorithm: MazeAlgorithmChoice;
-  corridorWidth: CorridorWidth;
+  corridorWidth: CorridorWidthChoice;
   phase: GamePhase;
 }
 
@@ -102,10 +104,10 @@ export type ClientMessage =
   | {
       type: 'createRoom';
       name: string;
-      width: number;
-      height: number;
+      width: MazeDimensionChoice;
+      height: MazeDimensionChoice;
       algorithm?: MazeAlgorithmChoice;
-      corridorWidth?: CorridorWidth;
+      corridorWidth?: CorridorWidthChoice;
       algorithmPool?: MazeAlgorithm[];
     }
   | { type: 'joinRoom'; name: string; roomId: string }
@@ -114,10 +116,10 @@ export type ClientMessage =
   | { type: 'removeBot'; botId: string }
   | {
       type: 'setMazeOptions';
-      width: number;
-      height: number;
+      width: MazeDimensionChoice;
+      height: MazeDimensionChoice;
       algorithm: MazeAlgorithmChoice;
-      corridorWidth: CorridorWidth;
+      corridorWidth: CorridorWidthChoice;
       algorithmPool?: MazeAlgorithm[];
     }
   | { type: 'setMazeSize'; width: number; height: number }
@@ -144,10 +146,10 @@ export type ServerMessage =
       type: 'lobby';
       roomId: string;
       ownerId: string | null;
-      mazeWidth: number;
-      mazeHeight: number;
+      mazeWidth: MazeDimensionChoice;
+      mazeHeight: MazeDimensionChoice;
       algorithm: MazeAlgorithmChoice;
-      corridorWidth: CorridorWidth;
+      corridorWidth: CorridorWidthChoice;
       algorithmPool: MazeAlgorithm[];
       players: LobbyPlayer[];
       maxPlayers: number;

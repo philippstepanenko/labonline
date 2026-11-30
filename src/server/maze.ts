@@ -7,6 +7,7 @@ import {
 } from '../shared/config';
 import type {
   CorridorWidth,
+  CorridorWidthChoice,
   MazeAlgorithm,
   MazeAlgorithmChoice,
   Point,
@@ -29,7 +30,7 @@ export interface GeneratedMaze extends Maze {
 
 export interface MazeGenerationOptions {
   algorithm?: MazeAlgorithmChoice;
-  corridorWidth?: number;
+  corridorWidth?: CorridorWidthChoice;
   algorithmPool?: MazeAlgorithm[];
 }
 
@@ -83,12 +84,30 @@ function normalizeDimension(value: number): number {
   return clamped;
 }
 
+function resolveDimension(value: number | 'random', rng: RNG): number {
+  if (value !== 'random') return normalizeDimension(value);
+
+  const span = MAX_MAZE_SIZE - MIN_MAZE_SIZE + 1;
+  return MIN_MAZE_SIZE + Math.floor(rng() * span);
+}
+
 function normalizeCorridorWidth(value: number | undefined): CorridorWidth {
   if (value === undefined || !Number.isFinite(value)) {
     return DEFAULT_CORRIDOR_WIDTH;
   }
   const clamped = Math.min(3, Math.max(1, Math.round(value)));
   return clamped as CorridorWidth;
+}
+
+function resolveCorridorWidth(
+  value: CorridorWidthChoice | undefined,
+  rng: RNG,
+): CorridorWidth {
+  if (value === 'random') {
+    return (1 + Math.floor(rng() * 3)) as CorridorWidth;
+  }
+
+  return normalizeCorridorWidth(value);
 }
 
 function resolveAlgorithm(
@@ -488,8 +507,8 @@ function cellSizeFor(
 
 export function generateMaze(
   playerCount: number,
-  widthInput = 21,
-  heightInput = 21,
+  widthInput: number | 'random' = 21,
+  heightInput: number | 'random' = 21,
   rng: RNG = Math.random,
   options: MazeGenerationOptions = {},
 ): GeneratedMaze {
@@ -497,9 +516,9 @@ export function generateMaze(
     throw new Error('Для игры нужно минимум 2 игрока');
   }
 
-  const width = normalizeDimension(widthInput);
-  const height = normalizeDimension(heightInput);
-  const corridorWidth = normalizeCorridorWidth(options.corridorWidth);
+  const width = resolveDimension(widthInput, rng);
+  const height = resolveDimension(heightInput, rng);
+  const corridorWidth = resolveCorridorWidth(options.corridorWidth, rng);
   const algorithm = resolveAlgorithm(
     options.algorithm ?? DEFAULT_MAZE_ALGORITHM,
     options.algorithmPool,

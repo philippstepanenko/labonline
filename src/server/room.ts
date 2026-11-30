@@ -9,11 +9,12 @@ import {
 import { isPlayerHue, pickFreeHue, pickRandomFreeHue } from '../shared/colors';
 import type {
   ClientMessage,
-  CorridorWidth,
+  CorridorWidthChoice,
   Dir,
   LobbyPlayer,
   MazeAlgorithm,
   MazeAlgorithmChoice,
+  MazeDimensionChoice,
   SendFn,
   ServerMessage,
 } from '../shared/protocol';
@@ -29,18 +30,18 @@ export type RoomPhase = 'lobby' | 'playing' | 'over';
 
 export interface RoomOptions {
   id: string;
-  mazeWidth: number;
-  mazeHeight: number;
+  mazeWidth: MazeDimensionChoice;
+  mazeHeight: MazeDimensionChoice;
   algorithm?: MazeAlgorithmChoice;
-  corridorWidth?: CorridorWidth;
+  corridorWidth?: CorridorWidthChoice;
   algorithmPool?: MazeAlgorithm[];
 }
 
 export interface MazeOptions {
-  width: number;
-  height: number;
+  width: MazeDimensionChoice;
+  height: MazeDimensionChoice;
   algorithm: MazeAlgorithmChoice;
-  corridorWidth: CorridorWidth;
+  corridorWidth: CorridorWidthChoice;
   algorithmPool?: MazeAlgorithm[];
 }
 
@@ -91,10 +92,10 @@ export class Room {
   private game: Game | null = null;
   private overAcks = new Set<string>();
   private ownerId: string | null = null;
-  private mazeWidth: number;
-  private mazeHeight: number;
+  private mazeWidth: MazeDimensionChoice;
+  private mazeHeight: MazeDimensionChoice;
   private mazeAlgorithm: MazeAlgorithmChoice;
-  private corridorWidth: CorridorWidth;
+  private corridorWidth: CorridorWidthChoice;
   private algorithmPool: MazeAlgorithm[];
   private botTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -135,11 +136,11 @@ export class Room {
     return this.players.get(this.ownerId)?.name ?? null;
   }
 
-  get currentMazeWidth(): number {
+  get currentMazeWidth(): MazeDimensionChoice {
     return this.mazeWidth;
   }
 
-  get currentMazeHeight(): number {
+  get currentMazeHeight(): MazeDimensionChoice {
     return this.mazeHeight;
   }
 
@@ -147,7 +148,7 @@ export class Room {
     return this.mazeAlgorithm;
   }
 
-  get currentCorridorWidth(): CorridorWidth {
+  get currentCorridorWidth(): CorridorWidthChoice {
     return this.corridorWidth;
   }
 
