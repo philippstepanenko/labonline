@@ -35,17 +35,10 @@ function corridorLabel(width) {
 }
 
 function sizeLabel(width, height) {
-  if (width === 'random' || height === 'random') return 'Случайный размер';
-  return `${width}×${height}`;
-}
-
-export function syncRandomSize(prefix) {
-  const checkbox = $(`#${prefix}-random-size`);
-  const width = $(`#${prefix}-width`);
-  const height = $(`#${prefix}-height`);
-  if (!checkbox || !width || !height) return;
-  width.disabled = checkbox.checked;
-  height.disabled = checkbox.checked;
+  if (width === 'random' && height === 'random') return 'Случайный размер';
+  const w = width === 'random' ? 'Случайно' : width;
+  const h = height === 'random' ? 'Случайно' : height;
+  return `${w}×${h}`;
 }
 
 export function setScreen(name) {
@@ -177,21 +170,8 @@ export function renderLobby(message) {
   const isOwner = message.ownerId === state.youId;
   sizeForm.hidden = !isOwner;
 
-  const randomSize =
-    message.mazeWidth === 'random' || message.mazeHeight === 'random';
-  $('#maze-random-size').checked = randomSize;
-  if (message.mazeWidth !== 'random') {
-    $('#maze-width').value = String(message.mazeWidth);
-  } else if (!$('#maze-width').value) {
-    $('#maze-width').value = '15';
-  }
-  if (message.mazeHeight !== 'random') {
-    $('#maze-height').value = String(message.mazeHeight);
-  } else if (!$('#maze-height').value) {
-    $('#maze-height').value = '15';
-  }
-  syncRandomSize('maze');
-
+  $('#maze-width').value = String(message.mazeWidth);
+  $('#maze-height').value = String(message.mazeHeight);
   $('#maze-algorithm').value = state.mazeAlgorithm;
   $('#maze-corridor').value = String(state.corridorWidth);
 

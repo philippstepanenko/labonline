@@ -390,23 +390,6 @@ form label {
   margin-top: 6px;
 }
 
-.size-row label.random-size {
-  flex: 0 0 auto;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--text);
-}
-
-.size-row label.random-size input[type="checkbox"] {
-  width: auto;
-  margin: 0;
-  padding: 0;
-  accent-color: var(--accent);
-}
-
 .size-row button {
   flex: 0 0 auto;
 }

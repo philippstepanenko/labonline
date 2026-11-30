@@ -258,26 +258,19 @@ document.querySelector('#rooms-list').addEventListener('click', (event) => {
   });
 });
 
+function readDimension(prefix, axis) {
+  const value = document.querySelector(`#${prefix}-${axis}`).value;
+  return value === 'random' ? 'random' : Number(value);
+}
+
 function readMazeSettings(prefix) {
-  const randomSize = document.querySelector(`#${prefix}-random-size`).checked;
   const corridor = document.querySelector(`#${prefix}-corridor`).value;
   return {
-    width: randomSize
-      ? 'random'
-      : Number(document.querySelector(`#${prefix}-width`).value),
-    height: randomSize
-      ? 'random'
-      : Number(document.querySelector(`#${prefix}-height`).value),
+    width: readDimension(prefix, 'width'),
+    height: readDimension(prefix, 'height'),
     algorithm: document.querySelector(`#${prefix}-algorithm`).value,
     corridorWidth: corridor === 'random' ? 'random' : Number(corridor),
   };
-}
-
-for (const prefix of ['create', 'maze']) {
-  document
-    .querySelector(`#${prefix}-random-size`)
-    .addEventListener('change', () => ui.syncRandomSize(prefix));
-  ui.syncRandomSize(prefix);
 }
 
 document.querySelector('#create-room-form').addEventListener('submit', (event) => {
