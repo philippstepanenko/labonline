@@ -1,5 +1,34 @@
+import type {
+  CorridorWidth,
+  CorridorWidthChoice,
+  MazeAlgorithm,
+  MazeAlgorithmChoice,
+  MazeDimensionChoice,
+} from './protocol';
+
 export const MIN_MAZE_SIZE = 9;
 export const MAX_MAZE_SIZE = 21;
+export const MIN_CORRIDOR_WIDTH = 1;
+export const MAX_CORRIDOR_WIDTH = 3;
+export const DEFAULT_MAZE_ALGORITHM: MazeAlgorithm = 'prim';
+export const DEFAULT_CORRIDOR_WIDTH: CorridorWidth = 1;
+export const MAZE_ALGORITHMS: readonly MazeAlgorithm[] = [
+  'classic',
+  'prim',
+  'braided',
+  'wide',
+];
+
+export interface MazeSettings {
+  width: MazeDimensionChoice;
+  height: MazeDimensionChoice;
+  algorithm: MazeAlgorithmChoice;
+  corridorWidth: CorridorWidthChoice;
+}
+
+export type MazeSettingsResult =
+  | { ok: true; value: MazeSettings }
+  | { ok: false; code: string; message: string };
 
 export interface Config {
   port: number;
@@ -25,14 +54,100 @@ export function normalizeMazeSize(value: number): number | null {
   if (!Number.isInteger(value)) return null;
   if (value < MIN_MAZE_SIZE || value > MAX_MAZE_SIZE) return null;
 
-  return value % 2 === 0 ? value + 1 : value;
+  return value;
 }
 
 function mazeSizeOrDefault(value: number | undefined, fallback: number): number {
   if (value === undefined || !Number.isFinite(value)) return fallback;
 
-  const clamped = clamp(Math.floor(value), MIN_MAZE_SIZE, MAX_MAZE_SIZE);
-  return clamped % 2 === 0 ? Math.min(clamped + 1, MAX_MAZE_SIZE) : clamped;
+  return clamp(Math.floor(value), MIN_MAZE_SIZE, MAX_MAZE_SIZE);
+}
+
+export function isMazeAlgorithm(value: unknown): value is MazeAlgorithm {
+  return (
+    typeof value === 'string' &&
+    (MAZE_ALGORITHMS as readonly string[]).includes(value)
+  );
+}
+
+export function isMazeAlgorithmChoice(
+  value: unknown,
+): value is MazeAlgorithmChoice {
+  return value === 'random' || isMazeAlgorithm(value);
+}
+
+export function isCorridorWidth(value: unknown): value is CorridorWidth {
+  return value === 1 || value === 2 || value === 3;
+}
+
+export function isCorridorWidthChoice(
+  value: unknown,
+): value is CorridorWidthChoice {
+  return value === 'random' || isCorridorWidth(value);
+}
+
+export function isMazeDimensionChoice(
+  value: unknown,
+): value is MazeDimensionChoice {
+  return value === 'random' || typeof value === 'number';
+}
+
+function normalizeDimensionChoice(
+  value: unknown,
+): MazeDimensionChoice | null {
+  if (value === 'random') return 'random';
+  if (typeof value !== 'number') return null;
+
+  return normalizeMazeSize(value);
+}
+
+export function normalizeMazeSettings(input: {
+  width: unknown;
+  height: unknown;
+  algorithm?: unknown;
+  corridorWidth?: unknown;
+}): MazeSettingsResult {
+  const width = normalizeDimensionChoice(input.width);
+  const height = normalizeDimensionChoice(input.height);
+  if (width === null || height === null) {
+    return {
+      ok: false,
+      code: 'bad_size',
+      message: 'Размер должен быть целым числом от 9 до 21',
+    };
+  }
+
+  const algorithm =
+    input.algorithm === undefined ? DEFAULT_MAZE_ALGORITHM : input.algorithm;
+  if (!isMazeAlgorithmChoice(algorithm)) {
+    return {
+      ok: false,
+      code: 'bad_algorithm',
+      message: 'Неизвестный алгоритм генерации лабиринта',
+    };
+  }
+
+  const corridorWidth =
+    input.corridorWidth === undefined
+      ? DEFAULT_CORRIDOR_WIDTH
+      : input.corridorWidth;
+  if (!isCorridorWidthChoice(corridorWidth)) {
+    return {
+      ok: false,
+      code: 'bad_corridor',
+      message: 'Ширина коридора должна быть от 1 до 3 клеток',
+    };
+  }
+
+  return {
+    ok: true,
+    value: {
+      width,
+      height,
+      algorithm,
+      corridorWidth,
+    },
+  };
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {

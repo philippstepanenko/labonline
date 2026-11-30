@@ -2,6 +2,11 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 export type CellChar = '#' | '.' | 'E' | 'X';
 export type GamePhase = 'lobby' | 'playing' | 'over';
 export type PendingRole = 'choose' | 'wait' | 'respond' | null;
+export type MazeAlgorithm = 'classic' | 'prim' | 'braided' | 'wide';
+export type MazeAlgorithmChoice = MazeAlgorithm | 'random';
+export type CorridorWidth = 1 | 2 | 3;
+export type CorridorWidthChoice = CorridorWidth | 'random';
+export type MazeDimensionChoice = number | 'random';
 
 export interface Point {
   x: number;
@@ -24,8 +29,10 @@ export interface RoomSummary {
   playerCount: number;
   maxPlayers: number;
   minPlayers: number;
-  mazeWidth: number;
-  mazeHeight: number;
+  mazeWidth: MazeDimensionChoice;
+  mazeHeight: MazeDimensionChoice;
+  algorithm: MazeAlgorithmChoice;
+  corridorWidth: CorridorWidthChoice;
   phase: GamePhase;
 }
 
@@ -94,11 +101,25 @@ export type EventKind =
 
 export type ClientMessage =
   | { type: 'listRooms' }
-  | { type: 'createRoom'; name: string; width: number; height: number }
+  | {
+      type: 'createRoom';
+      name: string;
+      width: MazeDimensionChoice;
+      height: MazeDimensionChoice;
+      algorithm?: MazeAlgorithmChoice;
+      corridorWidth?: CorridorWidthChoice;
+    }
   | { type: 'joinRoom'; name: string; roomId: string }
   | { type: 'leaveRoom' }
   | { type: 'addBot' }
   | { type: 'removeBot'; botId: string }
+  | {
+      type: 'setMazeOptions';
+      width: MazeDimensionChoice;
+      height: MazeDimensionChoice;
+      algorithm: MazeAlgorithmChoice;
+      corridorWidth: CorridorWidthChoice;
+    }
   | { type: 'setMazeSize'; width: number; height: number }
   | { type: 'setColor'; hue: number }
   | { type: 'ready'; value: boolean }
@@ -123,8 +144,10 @@ export type ServerMessage =
       type: 'lobby';
       roomId: string;
       ownerId: string | null;
-      mazeWidth: number;
-      mazeHeight: number;
+      mazeWidth: MazeDimensionChoice;
+      mazeHeight: MazeDimensionChoice;
+      algorithm: MazeAlgorithmChoice;
+      corridorWidth: CorridorWidthChoice;
       players: LobbyPlayer[];
       maxPlayers: number;
       minPlayers: number;
@@ -135,6 +158,8 @@ export type ServerMessage =
       youId: string;
       width: number;
       height: number;
+      algorithm: MazeAlgorithm;
+      corridorWidth: CorridorWidth;
       order: NamedPlayer[];
       players: NamedPlayer[];
     }

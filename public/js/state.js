@@ -9,6 +9,8 @@ export const state = {
   ownerId: null,
   mazeWidth: 0,
   mazeHeight: 0,
+  mazeAlgorithm: 'prim',
+  corridorWidth: 1,
   lobby: null,
   phase: 'lobby',
   width: 0,

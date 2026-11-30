@@ -17,6 +17,30 @@ function $(selector) {
   return document.querySelector(selector);
 }
 
+export const ALGORITHM_LABELS = {
+  classic: 'Classic',
+  prim: 'Prim',
+  braided: 'Braided',
+  wide: 'Wide',
+  random: 'Случайный',
+};
+
+export function algorithmLabel(value) {
+  return ALGORITHM_LABELS[value] ?? String(value ?? '—');
+}
+
+function corridorLabel(width) {
+  if (width === 'random') return 'коридор случайный';
+  return `коридор ${width ?? 1}`;
+}
+
+function sizeLabel(width, height) {
+  if (width === 'random' && height === 'random') return 'Случайный размер';
+  const w = width === 'random' ? 'Случайно' : width;
+  const h = height === 'random' ? 'Случайно' : height;
+  return `${w}×${h}`;
+}
+
 export function setScreen(name) {
   state.screen = name;
   for (const element of document.querySelectorAll('.screen')) {
@@ -82,12 +106,13 @@ export function renderRooms(rooms) {
           : room.phase === 'playing'
             ? 'Игра идёт'
             : 'Недоступна';
+      const mode = `${algorithmLabel(room.algorithm)} · ${corridorLabel(room.corridorWidth)}`;
 
       return `<li class="room-item">
         <div class="room-info">
           <span class="room-code">${escapeHtml(room.id)}</span>
           <span class="player-name">${owner}</span>
-          <span class="tags">${room.playerCount}/${room.maxPlayers} · ${room.mazeWidth}×${room.mazeHeight} · ${status}</span>
+          <span class="tags">${room.playerCount}/${room.maxPlayers} · ${sizeLabel(room.mazeWidth, room.mazeHeight)} · ${mode} · ${status}</span>
         </div>
         <button type="button" data-room-id="${escapeHtml(room.id)}" ${joinable ? '' : 'disabled'}>${label}</button>
       </li>`;
@@ -101,12 +126,18 @@ export function renderLobby(message) {
   state.ownerId = message.ownerId;
   state.mazeWidth = message.mazeWidth;
   state.mazeHeight = message.mazeHeight;
+  state.mazeAlgorithm = message.algorithm ?? 'prim';
+  state.corridorWidth = message.corridorWidth ?? 1;
 
   $('#room-code').textContent = message.roomId;
   $('#lobby-owner').textContent =
     message.players.find((player) => player.id === message.ownerId)?.name ??
     '—';
-  $('#maze-size').textContent = `${message.mazeWidth}×${message.mazeHeight}`;
+  $('#maze-size').textContent = sizeLabel(
+    message.mazeWidth,
+    message.mazeHeight,
+  );
+  $('#maze-mode').textContent = `${algorithmLabel(state.mazeAlgorithm)} · ${corridorLabel(state.corridorWidth)}`;
   $('#lobby-count').textContent = `${message.players.length} / ${message.maxPlayers}`;
 
   const list = $('#lobby-players');
@@ -138,8 +169,11 @@ export function renderLobby(message) {
   const sizeForm = $('#maze-size-form');
   const isOwner = message.ownerId === state.youId;
   sizeForm.hidden = !isOwner;
+
   $('#maze-width').value = String(message.mazeWidth);
   $('#maze-height').value = String(message.mazeHeight);
+  $('#maze-algorithm').value = state.mazeAlgorithm;
+  $('#maze-corridor').value = String(state.corridorWidth);
 
   $('#bot-controls').hidden = !isOwner;
   $('#add-bot-button').disabled = message.players.length >= message.maxPlayers;

@@ -1,23 +1,44 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { normalizeMazeSize, type Config } from '../shared/config';
+import {
+  DEFAULT_CORRIDOR_WIDTH,
+  DEFAULT_MAZE_ALGORITHM,
+  normalizeMazeSettings,
+  type Config,
+} from '../shared/config';
 import { isPlayerHue, pickFreeHue, pickRandomFreeHue } from '../shared/colors';
 import type {
   ClientMessage,
+  CorridorWidthChoice,
   Dir,
   LobbyPlayer,
+  MazeAlgorithmChoice,
+  MazeDimensionChoice,
   SendFn,
   ServerMessage,
 } from '../shared/protocol';
 import { BOT_ACTION_DELAY_MS, nextBotId, performBotAction } from './bot';
 import { Game, type GamePlayer } from './game';
-import { generateMaze, type Maze, type RNG } from './maze';
+import {
+  generateMaze,
+  type GeneratedMaze,
+  type RNG,
+} from './maze';
 
 export type RoomPhase = 'lobby' | 'playing' | 'over';
 
 export interface RoomOptions {
   id: string;
-  mazeWidth: number;
-  mazeHeight: number;
+  mazeWidth: MazeDimensionChoice;
+  mazeHeight: MazeDimensionChoice;
+  algorithm?: MazeAlgorithmChoice;
+  corridorWidth?: CorridorWidthChoice;
+}
+
+export interface MazeOptions {
+  width: MazeDimensionChoice;
+  height: MazeDimensionChoice;
+  algorithm: MazeAlgorithmChoice;
+  corridorWidth: CorridorWidthChoice;
 }
 
 export interface RoomHooks {
@@ -67,8 +88,10 @@ export class Room {
   private game: Game | null = null;
   private overAcks = new Set<string>();
   private ownerId: string | null = null;
-  private mazeWidth: number;
-  private mazeHeight: number;
+  private mazeWidth: MazeDimensionChoice;
+  private mazeHeight: MazeDimensionChoice;
+  private mazeAlgorithm: MazeAlgorithmChoice;
+  private corridorWidth: CorridorWidthChoice;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -81,6 +104,9 @@ export class Room {
     this.id = options.id;
     this.mazeWidth = options.mazeWidth;
     this.mazeHeight = options.mazeHeight;
+    this.mazeAlgorithm = options.algorithm ?? DEFAULT_MAZE_ALGORITHM;
+    this.corridorWidth =
+      options.corridorWidth ?? DEFAULT_CORRIDOR_WIDTH;
     this.hooks = hooks;
     this.rng = rng;
   }
@@ -102,12 +128,20 @@ export class Room {
     return this.players.get(this.ownerId)?.name ?? null;
   }
 
-  get currentMazeWidth(): number {
+  get currentMazeWidth(): MazeDimensionChoice {
     return this.mazeWidth;
   }
 
-  get currentMazeHeight(): number {
+  get currentMazeHeight(): MazeDimensionChoice {
     return this.mazeHeight;
+  }
+
+  get currentMazeAlgorithm(): MazeAlgorithmChoice {
+    return this.mazeAlgorithm;
+  }
+
+  get currentCorridorWidth(): CorridorWidthChoice {
+    return this.corridorWidth;
   }
 
   addPlayer(id: string, name: string, send: SendFn): AddPlayerResult {
@@ -293,36 +327,47 @@ export class Room {
     this.hooks.onChange?.();
   }
 
-  setMazeSize(id: string, width: number, height: number): RoomActionResult {
+  setMazeOptions(id: string, options: MazeOptions): RoomActionResult {
     if (this.phase !== 'lobby') {
       return {
         ok: false,
         code: 'game_running',
-        message: 'Размер можно менять только до начала игры',
+        message: 'Настройки можно менять только до начала игры',
       };
     }
     if (id !== this.ownerId) {
       return {
         ok: false,
         code: 'not_owner',
-        message: 'Менять размер лабиринта может только создатель комнаты',
+        message: 'Менять настройки лабиринта может только создатель комнаты',
       };
     }
 
-    const nextWidth = normalizeMazeSize(width);
-    const nextHeight = normalizeMazeSize(height);
-    if (nextWidth === null || nextHeight === null) {
+    const normalized = normalizeMazeSettings(options);
+    if (!normalized.ok) {
       return {
         ok: false,
-        code: 'bad_size',
-        message: 'Размер должен быть целым числом от 9 до 21',
+        code: normalized.code,
+        message: normalized.message,
       };
     }
 
-    this.mazeWidth = nextWidth;
-    this.mazeHeight = nextHeight;
+    const settings = normalized.value;
+    this.mazeWidth = settings.width;
+    this.mazeHeight = settings.height;
+    this.mazeAlgorithm = settings.algorithm;
+    this.corridorWidth = settings.corridorWidth;
     this.broadcastLobby();
     return { ok: true };
+  }
+
+  setMazeSize(id: string, width: number, height: number): RoomActionResult {
+    return this.setMazeOptions(id, {
+      width,
+      height,
+      algorithm: this.mazeAlgorithm,
+      corridorWidth: this.corridorWidth,
+    });
   }
 
   setColor(id: string, hue: number): RoomActionResult {
@@ -381,6 +426,23 @@ export class Room {
     if (!player) return;
 
     switch (message.type) {
+      case 'setMazeOptions': {
+        const result = this.setMazeOptions(id, {
+          width: message.width,
+          height: message.height,
+          algorithm: message.algorithm,
+          corridorWidth: message.corridorWidth,
+        });
+        if (!result.ok) {
+          this.sendTo(player, {
+            type: 'error',
+            code: result.code,
+            message: result.message,
+          });
+        }
+        return;
+      }
+
       case 'setMazeSize': {
         const result = this.setMazeSize(id, message.width, message.height);
         if (!result.ok) {
@@ -500,13 +562,17 @@ export class Room {
     if (connected.length < this.config.minPlayers) return;
     if (!connected.every((player) => player.ready)) return;
 
-    let maze: Maze;
+    let maze: GeneratedMaze;
     try {
       maze = generateMaze(
         connected.length,
         this.mazeWidth,
         this.mazeHeight,
         this.rng,
+        {
+          algorithm: this.mazeAlgorithm,
+          corridorWidth: this.corridorWidth,
+        },
       );
     } catch (error) {
       const message =
@@ -534,6 +600,8 @@ export class Room {
       players: connected,
       order,
       maze,
+      algorithm: maze.algorithm,
+      corridorWidth: maze.corridorWidth,
       rng: this.rng,
       onOver: () => {
         this.clearBotTimer();
@@ -638,6 +706,8 @@ export class Room {
         ownerId: this.ownerId,
         mazeWidth: this.mazeWidth,
         mazeHeight: this.mazeHeight,
+        algorithm: this.mazeAlgorithm,
+        corridorWidth: this.corridorWidth,
         players,
         maxPlayers: this.config.maxPlayers,
         minPlayers: this.config.minPlayers,

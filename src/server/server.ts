@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
-import { loadConfig, type Config } from '../shared/config';
+import {
+  isCorridorWidthChoice,
+  isMazeAlgorithmChoice,
+  isMazeDimensionChoice,
+  loadConfig,
+  type Config,
+} from '../shared/config';
 import type { ClientMessage, SendFn, ServerMessage } from '../shared/protocol';
 import type { Room } from './room';
 import { RoomManager } from './rooms';
@@ -28,8 +34,19 @@ function isClientMessage(value: unknown): value is ClientMessage {
     case 'createRoom':
       return (
         typeof value.name === 'string' &&
-        typeof value.width === 'number' &&
-        typeof value.height === 'number'
+        isMazeDimensionChoice(value.width) &&
+        isMazeDimensionChoice(value.height) &&
+        (value.algorithm === undefined ||
+          isMazeAlgorithmChoice(value.algorithm)) &&
+        (value.corridorWidth === undefined ||
+          isCorridorWidthChoice(value.corridorWidth))
+      );
+    case 'setMazeOptions':
+      return (
+        isMazeDimensionChoice(value.width) &&
+        isMazeDimensionChoice(value.height) &&
+        isMazeAlgorithmChoice(value.algorithm) &&
+        isCorridorWidthChoice(value.corridorWidth)
       );
     case 'joinRoom':
       return typeof value.name === 'string' && typeof value.roomId === 'string';
@@ -155,6 +172,8 @@ export function createServer(
               send,
               width: parsed.width,
               height: parsed.height,
+              algorithm: parsed.algorithm,
+              corridorWidth: parsed.corridorWidth,
             });
             if (!result.ok) {
               unjoined.set(id, send);

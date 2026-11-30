@@ -111,6 +111,8 @@ function handleMessage(message) {
       state.ownerId = message.ownerId;
       state.mazeWidth = message.mazeWidth;
       state.mazeHeight = message.mazeHeight;
+      state.mazeAlgorithm = message.algorithm ?? 'prim';
+      state.corridorWidth = message.corridorWidth ?? 1;
       state.over = null;
       state.busy = false;
       state.turn = null;
@@ -125,12 +127,17 @@ function handleMessage(message) {
 
     case 'start':
       resetForStart(message);
+      state.mazeAlgorithm = message.algorithm ?? state.mazeAlgorithm;
+      state.corridorWidth = message.corridorWidth ?? state.corridorWidth;
       ui.closeModal();
       ui.hideBackToLobby();
       ui.setScreen('game');
       ui.renderGame();
       view.reset();
       view.draw();
+      ui.toast(
+        `Лабиринт: ${ui.algorithmLabel(state.mazeAlgorithm)} · коридор ${state.corridorWidth}`,
+      );
       break;
 
     case 'state': {
@@ -251,6 +258,21 @@ document.querySelector('#rooms-list').addEventListener('click', (event) => {
   });
 });
 
+function readDimension(prefix, axis) {
+  const value = document.querySelector(`#${prefix}-${axis}`).value;
+  return value === 'random' ? 'random' : Number(value);
+}
+
+function readMazeSettings(prefix) {
+  const corridor = document.querySelector(`#${prefix}-corridor`).value;
+  return {
+    width: readDimension(prefix, 'width'),
+    height: readDimension(prefix, 'height'),
+    algorithm: document.querySelector(`#${prefix}-algorithm`).value,
+    corridorWidth: corridor === 'random' ? 'random' : Number(corridor),
+  };
+}
+
 document.querySelector('#create-room-form').addEventListener('submit', (event) => {
   event.preventDefault();
   if (!state.name) {
@@ -258,24 +280,21 @@ document.querySelector('#create-room-form').addEventListener('submit', (event) =
     return;
   }
 
-  const width = Number(document.querySelector('#create-width').value);
-  const height = Number(document.querySelector('#create-height').value);
-
   createButton.disabled = true;
   ui.clearRoomsError();
   ensureConnection().send({
     type: 'createRoom',
     name: state.name,
-    width,
-    height,
+    ...readMazeSettings('create'),
   });
 });
 
 document.querySelector('#maze-size-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const width = Number(document.querySelector('#maze-width').value);
-  const height = Number(document.querySelector('#maze-height').value);
-  ensureConnection().send({ type: 'setMazeSize', width, height });
+  ensureConnection().send({
+    type: 'setMazeOptions',
+    ...readMazeSettings('maze'),
+  });
 });
 
 document.querySelector('#color-options').addEventListener('click', (event) => {
