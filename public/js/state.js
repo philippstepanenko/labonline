@@ -11,7 +11,6 @@ export const state = {
   mazeHeight: 0,
   mazeAlgorithm: 'prim',
   corridorWidth: 1,
-  algorithmPool: ['classic', 'prim', 'braided', 'wide'],
   lobby: null,
   phase: 'lobby',
   width: 0,

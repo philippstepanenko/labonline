@@ -24,7 +24,6 @@ export interface MazeSettings {
   height: MazeDimensionChoice;
   algorithm: MazeAlgorithmChoice;
   corridorWidth: CorridorWidthChoice;
-  algorithmPool: MazeAlgorithm[];
 }
 
 export type MazeSettingsResult =
@@ -102,29 +101,11 @@ function normalizeDimensionChoice(
   return normalizeMazeSize(value);
 }
 
-function normalizeAlgorithmPool(
-  algorithm: MazeAlgorithmChoice,
-  pool: unknown,
-): MazeAlgorithm[] {
-  if (algorithm !== 'random') return [];
-
-  const values = Array.isArray(pool) ? pool : [];
-  const result: MazeAlgorithm[] = [];
-  for (const value of values) {
-    if (isMazeAlgorithm(value) && !result.includes(value)) {
-      result.push(value);
-    }
-  }
-
-  return result.length > 0 ? result : [...MAZE_ALGORITHMS];
-}
-
 export function normalizeMazeSettings(input: {
   width: unknown;
   height: unknown;
   algorithm?: unknown;
   corridorWidth?: unknown;
-  algorithmPool?: unknown;
 }): MazeSettingsResult {
   const width = normalizeDimensionChoice(input.width);
   const height = normalizeDimensionChoice(input.height);
@@ -165,7 +146,6 @@ export function normalizeMazeSettings(input: {
       height,
       algorithm,
       corridorWidth,
-      algorithmPool: normalizeAlgorithmPool(algorithm, input.algorithmPool),
     },
   };
 }

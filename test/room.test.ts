@@ -83,11 +83,10 @@ describe('Настройки лабиринта в комнате', () => {
       mazeHeight: 13,
       algorithm: 'wide',
       corridorWidth: 2,
-      algorithmPool: [],
     });
   });
 
-  it('сохраняет пул алгоритмов для random и валидирует значения', () => {
+  it('сохраняет случайный алгоритм и валидирует значения', () => {
     const { sent, sendFor } = collect();
     const room = makeRoom();
 
@@ -99,7 +98,6 @@ describe('Настройки лабиринта в комнате', () => {
         height: 15,
         algorithm: 'random',
         corridorWidth: 3,
-        algorithmPool: ['classic', 'prim'],
       }),
     ).toEqual({ ok: true });
 
@@ -107,7 +105,6 @@ describe('Настройки лабиринта в комнате', () => {
     expect(lobby).toMatchObject({
       algorithm: 'random',
       corridorWidth: 3,
-      algorithmPool: ['classic', 'prim'],
     });
 
     expect(

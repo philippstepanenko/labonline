@@ -1,9 +1,9 @@
 import {
   DEFAULT_CORRIDOR_WIDTH,
   DEFAULT_MAZE_ALGORITHM,
+  MAZE_ALGORITHMS,
   MAX_MAZE_SIZE,
   MIN_MAZE_SIZE,
-  isMazeAlgorithm,
 } from '../shared/config';
 import type {
   CorridorWidth,
@@ -31,7 +31,6 @@ export interface GeneratedMaze extends Maze {
 export interface MazeGenerationOptions {
   algorithm?: MazeAlgorithmChoice;
   corridorWidth?: CorridorWidthChoice;
-  algorithmPool?: MazeAlgorithm[];
 }
 
 interface LogicalGrid {
@@ -112,16 +111,11 @@ function resolveCorridorWidth(
 
 function resolveAlgorithm(
   choice: MazeAlgorithmChoice,
-  pool: MazeAlgorithm[] | undefined,
   rng: RNG,
 ): MazeAlgorithm {
   if (choice !== 'random') return choice;
 
-  const candidates =
-    pool && pool.length > 0 ? pool.filter(isMazeAlgorithm) : [];
-  if (candidates.length === 0) return DEFAULT_MAZE_ALGORITHM;
-
-  return candidates[Math.floor(rng() * candidates.length)];
+  return MAZE_ALGORITHMS[Math.floor(rng() * MAZE_ALGORITHMS.length)];
 }
 
 function emptyLogicalGrid(cols: number, rows: number): LogicalGrid {
@@ -521,7 +515,6 @@ export function generateMaze(
   const corridorWidth = resolveCorridorWidth(options.corridorWidth, rng);
   const algorithm = resolveAlgorithm(
     options.algorithm ?? DEFAULT_MAZE_ALGORITHM,
-    options.algorithmPool,
     rng,
   );
   const cellSize = cellSizeFor(algorithm, corridorWidth);

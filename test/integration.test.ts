@@ -6,7 +6,6 @@ import { PLAYER_HUES } from '../src/shared/colors';
 import type { Config } from '../src/shared/config';
 import type {
   CorridorWidthChoice,
-  MazeAlgorithm,
   MazeAlgorithmChoice,
   MazeDimensionChoice,
   ServerMessage,
@@ -15,7 +14,6 @@ import type {
 interface RoomSettings {
   algorithm?: MazeAlgorithmChoice;
   corridorWidth?: CorridorWidthChoice;
-  algorithmPool?: MazeAlgorithm[];
 }
 
 class TestClient {
@@ -261,10 +259,9 @@ describe('WebSocket-сервер', () => {
       height: 15,
       algorithm: 'random',
       corridorWidth: 2,
-      algorithmPool: ['classic', 'wide'],
     });
 
-    const updatedFirst = await first.waitFor(
+    await first.waitFor(
       (message) =>
         message.type === 'lobby' &&
         message.mazeWidth === 13 &&
@@ -272,8 +269,6 @@ describe('WebSocket-сервер', () => {
         message.algorithm === 'random' &&
         message.corridorWidth === 2,
     );
-    if (updatedFirst.type !== 'lobby') throw new Error('Ожидался lobby');
-    expect(updatedFirst.algorithmPool).toEqual(['classic', 'wide']);
 
     await second.waitFor(
       (message) =>
@@ -287,7 +282,9 @@ describe('WebSocket-сервер', () => {
 
     const start = await first.waitFor((message) => message.type === 'start');
     if (start.type !== 'start') throw new Error('Ожидался start');
-    expect(['classic', 'wide']).toContain(start.algorithm);
+    expect(['classic', 'prim', 'braided', 'wide']).toContain(
+      start.algorithm,
+    );
     expect(start.corridorWidth).toBe(2);
     expect(start.width).toBe(13);
     expect(start.height).toBe(15);

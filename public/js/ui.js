@@ -48,27 +48,6 @@ export function syncRandomSize(prefix) {
   height.disabled = checkbox.checked;
 }
 
-export function syncAlgorithmPool(prefix) {
-  const select = $(`#${prefix}-algorithm`);
-  const pool = $(`#${prefix}-algorithm-pool`);
-  if (!select || !pool) return;
-  pool.hidden = select.value !== 'random';
-}
-
-function setPoolCheckboxes(containerSelector, pool) {
-  const container = $(containerSelector);
-  if (!container) return;
-
-  const values = new Set(
-    Array.isArray(pool) && pool.length > 0
-      ? pool
-      : ['classic', 'prim', 'braided', 'wide'],
-  );
-  for (const input of container.querySelectorAll('input[data-algorithm]')) {
-    input.checked = values.has(input.dataset.algorithm);
-  }
-}
-
 export function setScreen(name) {
   state.screen = name;
   for (const element of document.querySelectorAll('.screen')) {
@@ -156,9 +135,6 @@ export function renderLobby(message) {
   state.mazeHeight = message.mazeHeight;
   state.mazeAlgorithm = message.algorithm ?? 'prim';
   state.corridorWidth = message.corridorWidth ?? 1;
-  state.algorithmPool = Array.isArray(message.algorithmPool)
-    ? [...message.algorithmPool]
-    : ['classic', 'prim', 'braided', 'wide'];
 
   $('#room-code').textContent = message.roomId;
   $('#lobby-owner').textContent =
@@ -218,8 +194,6 @@ export function renderLobby(message) {
 
   $('#maze-algorithm').value = state.mazeAlgorithm;
   $('#maze-corridor').value = String(state.corridorWidth);
-  setPoolCheckboxes('#maze-algorithm-pool', state.algorithmPool);
-  syncAlgorithmPool('maze');
 
   $('#bot-controls').hidden = !isOwner;
   $('#add-bot-button').disabled = message.players.length >= message.maxPlayers;

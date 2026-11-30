@@ -2,7 +2,6 @@ import { randomInt, randomUUID } from 'node:crypto';
 import {
   DEFAULT_CORRIDOR_WIDTH,
   DEFAULT_MAZE_ALGORITHM,
-  MAZE_ALGORITHMS,
   normalizeMazeSettings,
   type Config,
 } from '../shared/config';
@@ -12,7 +11,6 @@ import type {
   CorridorWidthChoice,
   Dir,
   LobbyPlayer,
-  MazeAlgorithm,
   MazeAlgorithmChoice,
   MazeDimensionChoice,
   SendFn,
@@ -34,7 +32,6 @@ export interface RoomOptions {
   mazeHeight: MazeDimensionChoice;
   algorithm?: MazeAlgorithmChoice;
   corridorWidth?: CorridorWidthChoice;
-  algorithmPool?: MazeAlgorithm[];
 }
 
 export interface MazeOptions {
@@ -42,7 +39,6 @@ export interface MazeOptions {
   height: MazeDimensionChoice;
   algorithm: MazeAlgorithmChoice;
   corridorWidth: CorridorWidthChoice;
-  algorithmPool?: MazeAlgorithm[];
 }
 
 export interface RoomHooks {
@@ -96,7 +92,6 @@ export class Room {
   private mazeHeight: MazeDimensionChoice;
   private mazeAlgorithm: MazeAlgorithmChoice;
   private corridorWidth: CorridorWidthChoice;
-  private algorithmPool: MazeAlgorithm[];
   private botTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -112,9 +107,6 @@ export class Room {
     this.mazeAlgorithm = options.algorithm ?? DEFAULT_MAZE_ALGORITHM;
     this.corridorWidth =
       options.corridorWidth ?? DEFAULT_CORRIDOR_WIDTH;
-    this.algorithmPool = options.algorithmPool
-      ? [...options.algorithmPool]
-      : [...MAZE_ALGORITHMS];
     this.hooks = hooks;
     this.rng = rng;
   }
@@ -150,10 +142,6 @@ export class Room {
 
   get currentCorridorWidth(): CorridorWidthChoice {
     return this.corridorWidth;
-  }
-
-  get currentAlgorithmPool(): MazeAlgorithm[] {
-    return [...this.algorithmPool];
   }
 
   addPlayer(id: string, name: string, send: SendFn): AddPlayerResult {
@@ -369,7 +357,6 @@ export class Room {
     this.mazeHeight = settings.height;
     this.mazeAlgorithm = settings.algorithm;
     this.corridorWidth = settings.corridorWidth;
-    this.algorithmPool = settings.algorithmPool;
     this.broadcastLobby();
     return { ok: true };
   }
@@ -380,7 +367,6 @@ export class Room {
       height,
       algorithm: this.mazeAlgorithm,
       corridorWidth: this.corridorWidth,
-      algorithmPool: this.algorithmPool,
     });
   }
 
@@ -446,7 +432,6 @@ export class Room {
           height: message.height,
           algorithm: message.algorithm,
           corridorWidth: message.corridorWidth,
-          algorithmPool: message.algorithmPool,
         });
         if (!result.ok) {
           this.sendTo(player, {
@@ -587,7 +572,6 @@ export class Room {
         {
           algorithm: this.mazeAlgorithm,
           corridorWidth: this.corridorWidth,
-          algorithmPool: this.algorithmPool,
         },
       );
     } catch (error) {
@@ -724,7 +708,6 @@ export class Room {
         mazeHeight: this.mazeHeight,
         algorithm: this.mazeAlgorithm,
         corridorWidth: this.corridorWidth,
-        algorithmPool: [...this.algorithmPool],
         players,
         maxPlayers: this.config.maxPlayers,
         minPlayers: this.config.minPlayers,

@@ -4,7 +4,6 @@ import path from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
   isCorridorWidthChoice,
-  isMazeAlgorithm,
   isMazeAlgorithmChoice,
   isMazeDimensionChoice,
   loadConfig,
@@ -40,20 +39,14 @@ function isClientMessage(value: unknown): value is ClientMessage {
         (value.algorithm === undefined ||
           isMazeAlgorithmChoice(value.algorithm)) &&
         (value.corridorWidth === undefined ||
-          isCorridorWidthChoice(value.corridorWidth)) &&
-        (value.algorithmPool === undefined ||
-          (Array.isArray(value.algorithmPool) &&
-            value.algorithmPool.every(isMazeAlgorithm)))
+          isCorridorWidthChoice(value.corridorWidth))
       );
     case 'setMazeOptions':
       return (
         isMazeDimensionChoice(value.width) &&
         isMazeDimensionChoice(value.height) &&
         isMazeAlgorithmChoice(value.algorithm) &&
-        isCorridorWidthChoice(value.corridorWidth) &&
-        (value.algorithmPool === undefined ||
-          (Array.isArray(value.algorithmPool) &&
-            value.algorithmPool.every(isMazeAlgorithm)))
+        isCorridorWidthChoice(value.corridorWidth)
       );
     case 'joinRoom':
       return typeof value.name === 'string' && typeof value.roomId === 'string';
@@ -181,7 +174,6 @@ export function createServer(
               height: parsed.height,
               algorithm: parsed.algorithm,
               corridorWidth: parsed.corridorWidth,
-              algorithmPool: parsed.algorithmPool,
             });
             if (!result.ok) {
               unjoined.set(id, send);

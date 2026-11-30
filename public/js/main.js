@@ -113,9 +113,6 @@ function handleMessage(message) {
       state.mazeHeight = message.mazeHeight;
       state.mazeAlgorithm = message.algorithm ?? 'prim';
       state.corridorWidth = message.corridorWidth ?? 1;
-      state.algorithmPool = Array.isArray(message.algorithmPool)
-        ? [...message.algorithmPool]
-        : ['classic', 'prim', 'braided', 'wide'];
       state.over = null;
       state.busy = false;
       state.turn = null;
@@ -261,14 +258,6 @@ document.querySelector('#rooms-list').addEventListener('click', (event) => {
   });
 });
 
-function readAlgorithmPool(containerSelector) {
-  const container = document.querySelector(containerSelector);
-  if (!container) return [];
-  return [...container.querySelectorAll('input[data-algorithm]:checked')].map(
-    (input) => input.dataset.algorithm,
-  );
-}
-
 function readMazeSettings(prefix) {
   const randomSize = document.querySelector(`#${prefix}-random-size`).checked;
   const corridor = document.querySelector(`#${prefix}-corridor`).value;
@@ -281,18 +270,13 @@ function readMazeSettings(prefix) {
       : Number(document.querySelector(`#${prefix}-height`).value),
     algorithm: document.querySelector(`#${prefix}-algorithm`).value,
     corridorWidth: corridor === 'random' ? 'random' : Number(corridor),
-    algorithmPool: readAlgorithmPool(`#${prefix}-algorithm-pool`),
   };
 }
 
 for (const prefix of ['create', 'maze']) {
   document
-    .querySelector(`#${prefix}-algorithm`)
-    .addEventListener('change', () => ui.syncAlgorithmPool(prefix));
-  document
     .querySelector(`#${prefix}-random-size`)
     .addEventListener('change', () => ui.syncRandomSize(prefix));
-  ui.syncAlgorithmPool(prefix);
   ui.syncRandomSize(prefix);
 }
 

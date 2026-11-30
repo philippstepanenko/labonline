@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import { normalizeMazeSettings, type Config } from '../shared/config';
 import type {
   CorridorWidthChoice,
-  MazeAlgorithm,
   MazeAlgorithmChoice,
   MazeDimensionChoice,
   RoomSummary,
@@ -23,7 +22,6 @@ export interface CreateRoomOptions {
   height: MazeDimensionChoice;
   algorithm?: MazeAlgorithmChoice;
   corridorWidth?: CorridorWidthChoice;
-  algorithmPool?: MazeAlgorithm[];
 }
 
 export interface JoinRoomOptions {
@@ -77,7 +75,6 @@ export class RoomManager {
       height: options.height,
       algorithm: options.algorithm,
       corridorWidth: options.corridorWidth,
-      algorithmPool: options.algorithmPool,
     });
     if (!normalized.ok) {
       return {
@@ -97,7 +94,6 @@ export class RoomManager {
         mazeHeight: settings.height,
         algorithm: settings.algorithm,
         corridorWidth: settings.corridorWidth,
-        algorithmPool: settings.algorithmPool,
       },
       {
         onChange: () => this.onChange(),

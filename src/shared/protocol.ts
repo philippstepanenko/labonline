@@ -108,7 +108,6 @@ export type ClientMessage =
       height: MazeDimensionChoice;
       algorithm?: MazeAlgorithmChoice;
       corridorWidth?: CorridorWidthChoice;
-      algorithmPool?: MazeAlgorithm[];
     }
   | { type: 'joinRoom'; name: string; roomId: string }
   | { type: 'leaveRoom' }
@@ -120,7 +119,6 @@ export type ClientMessage =
       height: MazeDimensionChoice;
       algorithm: MazeAlgorithmChoice;
       corridorWidth: CorridorWidthChoice;
-      algorithmPool?: MazeAlgorithm[];
     }
   | { type: 'setMazeSize'; width: number; height: number }
   | { type: 'setColor'; hue: number }
@@ -150,7 +148,6 @@ export type ServerMessage =
       mazeHeight: MazeDimensionChoice;
       algorithm: MazeAlgorithmChoice;
       corridorWidth: CorridorWidthChoice;
-      algorithmPool: MazeAlgorithm[];
       players: LobbyPlayer[];
       maxPlayers: number;
       minPlayers: number;

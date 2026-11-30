@@ -239,23 +239,13 @@ describe('generateMaze', () => {
     }
   });
 
-  it('random выбирает алгоритм только из пула', () => {
-    const pool: MazeAlgorithm[] = ['classic', 'wide'];
+  it('random выбирает алгоритм из всех вариантов', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const maze = generateMaze(4, 15, 15, mulberry32(seed), {
         algorithm: 'random',
-        algorithmPool: pool,
       });
-      expect(pool).toContain(maze.algorithm);
+      expect(ALGORITHMS).toContain(maze.algorithm);
     }
-  });
-
-  it('random с пустым пулом выбирает из всех алгоритмов', () => {
-    const maze = generateMaze(4, 15, 15, mulberry32(5), {
-      algorithm: 'random',
-      algorithmPool: [],
-    });
-    expect(ALGORITHMS).toContain(maze.algorithm);
   });
 
   it('выбирает случайные размеры и ширину коридора в допустимых границах', () => {
