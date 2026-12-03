@@ -100,14 +100,13 @@ export class BoardRenderer {
       for (let x = range.minX; x <= range.maxX; x++) {
         const key = pointKey(x, y);
         const cell = current.known.get(key);
+        if (!cell) continue;
         const visible = current.visibleNow.has(key);
 
         const isExit = cell === 'exit' || cell === 'exitUsed';
         const fill = isExit
           ? tileColor('floor', visible)
-          : cell
-            ? tileColor(cell, visible)
-            : BOARD_BACKGROUND;
+          : tileColor(cell, visible);
 
         ctx.fillStyle = fill;
         ctx.fillRect(x * tile, y * tile, tile, tile);
