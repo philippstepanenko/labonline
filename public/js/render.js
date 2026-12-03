@@ -1,8 +1,16 @@
 import { pointKey, hueForPlayer, state } from './state.js';
 import { BOARD_BACKGROUND, tileColor, WALL_EDGE } from './palette.js';
 import { fitTileSize, measureBoardArea } from './layout.js';
+import {
+  centerOffset,
+  focusPoint,
+  isOverview,
+  VIEW_TILES,
+  visibleTileRange,
+} from './camera.js';
 
 const MIN_TILE = 10;
+const MIN_VIEWPORT = 1;
 
 export class BoardRenderer {
   constructor(canvas) {
@@ -28,29 +36,41 @@ export class BoardRenderer {
     const { width, height } = current;
     if (!width || !height) return;
 
+    const focus = focusPoint(current);
+    if (!focus) return;
+
     const { width: availableWidth, height: availableHeight } =
       measureBoardArea(this.canvas);
 
-    const tile = fitTileSize({
-      availableWidth,
-      availableHeight,
-      columns: width,
-      rows: height,
-      minTile: MIN_TILE,
-    });
+    const overview = isOverview(current);
+    const tile = overview
+      ? fitTileSize({
+          availableWidth,
+          availableHeight,
+          columns: width,
+          rows: height,
+          minTile: MIN_TILE,
+        })
+      : fitTileSize({
+          availableWidth,
+          availableHeight,
+          columns: VIEW_TILES,
+          rows: VIEW_TILES,
+          minTile: MIN_TILE,
+        });
 
     const dpr = window.devicePixelRatio || 1;
-    const cssWidth = width * tile;
-    const cssHeight = height * tile;
+    const cssWidth = Math.max(MIN_VIEWPORT, availableWidth);
+    const cssHeight = Math.max(MIN_VIEWPORT, availableHeight);
     const pixelWidth = Math.round(cssWidth * dpr);
     const pixelHeight = Math.round(cssHeight * dpr);
 
     if (this.canvas.width !== pixelWidth || this.canvas.height !== pixelHeight) {
       this.canvas.width = pixelWidth;
       this.canvas.height = pixelHeight;
-      this.canvas.style.width = `${cssWidth}px`;
-      this.canvas.style.height = `${cssHeight}px`;
     }
+    this.canvas.style.width = `${cssWidth}px`;
+    this.canvas.style.height = `${cssHeight}px`;
 
     const ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -58,8 +78,26 @@ export class BoardRenderer {
     ctx.fillStyle = BOARD_BACKGROUND;
     ctx.fillRect(0, 0, cssWidth, cssHeight);
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
+    const offset = centerOffset({
+      focus,
+      tile,
+      viewportWidth: cssWidth,
+      viewportHeight: cssHeight,
+    });
+    const range = visibleTileRange({
+      offset,
+      tile,
+      viewportWidth: cssWidth,
+      viewportHeight: cssHeight,
+      width,
+      height,
+    });
+
+    ctx.save();
+    ctx.translate(offset.x, offset.y);
+
+    for (let y = range.minY; y <= range.maxY; y++) {
+      for (let x = range.minX; x <= range.maxX; x++) {
         const key = pointKey(x, y);
         const cell = current.known.get(key);
         const visible = current.visibleNow.has(key);
@@ -114,8 +152,8 @@ export class BoardRenderer {
       const radius = count > 1 ? tile * 0.24 : tile * 0.32;
 
       group.forEach((player, index) => {
-        const offset = (index - (count - 1) / 2) * spacing;
-        const centerX = base.x * tile + tile / 2 + offset;
+        const groupOffset = (index - (count - 1) / 2) * spacing;
+        const centerX = base.x * tile + tile / 2 + groupOffset;
         const centerY = base.y * tile + tile / 2;
         const hue = hueForPlayer(player);
 
@@ -165,5 +203,7 @@ export class BoardRenderer {
         }
       });
     }
+
+    ctx.restore();
   }
 }

@@ -9,6 +9,11 @@ import {
 } from './render3d-model.js';
 import { hueForPlayer } from './state.js';
 import { measureBoardArea } from './layout.js';
+import {
+  focusPoint,
+  isOverview,
+  VIEW_TILES,
+} from './camera.js';
 
 const WALL_HEIGHT = 0.5;
 const FLOOR_THICKNESS = 0.08;
@@ -153,10 +158,10 @@ export class ThreeRenderer {
     if (!current.width || !current.height) return;
     this.lastState = current;
 
-    this.updateViewport(current.width, current.height);
+    this.updateViewport(current);
     this.updateTiles(current);
     this.updatePlayers(current);
-    this.updateCamera();
+    this.updateCamera(current);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -169,7 +174,8 @@ export class ThreeRenderer {
     return material;
   }
 
-  updateViewport(width, height) {
+  updateViewport(current) {
+    const { width, height } = current;
     const area = measureBoardArea(this.canvas);
     const cssWidth = Math.max(MIN_VIEWPORT_SIZE, area.width);
     const cssHeight = Math.max(MIN_VIEWPORT_SIZE, area.height);
@@ -178,7 +184,9 @@ export class ThreeRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(cssWidth, cssHeight, true);
 
-    const span = Math.max(width, height) * 1.45 + 2;
+    const span = isOverview(current)
+      ? Math.max(width, height) * 1.45 + 2
+      : VIEW_TILES + 1;
     let viewHeight = span;
     let viewWidth = span;
     if (viewWidth / viewHeight < aspect) {
@@ -194,8 +202,13 @@ export class ThreeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  updateCamera() {
+  updateCamera(current) {
     const target = new THREE.Vector3(0, 0, 0);
+    const focus = focusPoint(current);
+    if (focus) {
+      const world = tileToWorld(focus.x, focus.y, current.width, current.height);
+      target.set(world.x, 0, world.z);
+    }
     const offset = new THREE.Vector3(1, 1.4, 1)
       .normalize()
       .multiplyScalar(CAMERA_DISTANCE);
