@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
   centerOffset,
+  clampViewTiles,
   focusPoint,
   isOverview,
   mapCenter,
+  MAX_VIEW_TILES,
+  MIN_VIEW_TILES,
+  DEFAULT_VIEW_TILES,
+  viewTiles,
   visibleTileRange,
 } from '../public/js/camera.js';
+
+describe('clampViewTiles', () => {
+  it('ограничивает значение диапазоном', () => {
+    expect(clampViewTiles(MIN_VIEW_TILES - 5)).toBe(MIN_VIEW_TILES);
+    expect(clampViewTiles(MAX_VIEW_TILES + 5)).toBe(MAX_VIEW_TILES);
+    expect(clampViewTiles(15)).toBe(15);
+  });
+
+  it('возвращает дефолт для невалидного значения', () => {
+    expect(clampViewTiles(Number.NaN)).toBe(DEFAULT_VIEW_TILES);
+    expect(clampViewTiles(Number.POSITIVE_INFINITY)).toBe(DEFAULT_VIEW_TILES);
+  });
+});
+
+describe('viewTiles', () => {
+  it('берёт значение из состояния', () => {
+    expect(viewTiles({ viewTiles: 18 })).toBe(18);
+  });
+
+  it('использует дефолт и ограничивает значение', () => {
+    expect(viewTiles({})).toBe(DEFAULT_VIEW_TILES);
+    expect(viewTiles({ viewTiles: 2 })).toBe(MIN_VIEW_TILES);
+  });
+});
 
 describe('focusPoint', () => {
   it('центрируется на наблюдаемом игроке', () => {

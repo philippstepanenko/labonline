@@ -1,4 +1,16 @@
-export const VIEW_TILES = 11;
+export const DEFAULT_VIEW_TILES = 11;
+export const MIN_VIEW_TILES = 6;
+export const MAX_VIEW_TILES = 24;
+export const ZOOM_STEP = 1;
+
+export function clampViewTiles(value) {
+  if (!Number.isFinite(value)) return DEFAULT_VIEW_TILES;
+  return Math.min(MAX_VIEW_TILES, Math.max(MIN_VIEW_TILES, value));
+}
+
+export function viewTiles(current) {
+  return clampViewTiles(current.viewTiles ?? DEFAULT_VIEW_TILES);
+}
 
 export function isOverview(current) {
   return current.phase === 'over' && !current.spectate;

@@ -12,7 +12,7 @@ import { measureBoardArea } from './layout.js';
 import {
   focusPoint,
   isOverview,
-  VIEW_TILES,
+  viewTiles,
 } from './camera.js';
 
 const WALL_HEIGHT = 0.5;
@@ -186,7 +186,7 @@ export class ThreeRenderer {
 
     const span = isOverview(current)
       ? Math.max(width, height) * 1.45 + 2
-      : VIEW_TILES + 1;
+      : viewTiles(current) + 1;
     let viewHeight = span;
     let viewWidth = span;
     if (viewWidth / viewHeight < aspect) {

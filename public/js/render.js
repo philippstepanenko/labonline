@@ -5,7 +5,7 @@ import {
   centerOffset,
   focusPoint,
   isOverview,
-  VIEW_TILES,
+  viewTiles,
   visibleTileRange,
 } from './camera.js';
 
@@ -43,6 +43,7 @@ export class BoardRenderer {
       measureBoardArea(this.canvas);
 
     const overview = isOverview(current);
+    const tiles = viewTiles(current);
     const tile = overview
       ? fitTileSize({
           availableWidth,
@@ -54,8 +55,8 @@ export class BoardRenderer {
       : fitTileSize({
           availableWidth,
           availableHeight,
-          columns: VIEW_TILES,
-          rows: VIEW_TILES,
+          columns: tiles,
+          rows: tiles,
           minTile: MIN_TILE,
         });
 

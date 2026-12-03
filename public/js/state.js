@@ -1,3 +1,5 @@
+import { DEFAULT_VIEW_TILES } from './camera.js';
+
 export const state = {
   screen: 'join',
   youId: null,
@@ -30,6 +32,7 @@ export const state = {
   spectate: null,
   watchedId: null,
   busy: false,
+  viewTiles: DEFAULT_VIEW_TILES,
 };
 
 export function pointKey(x, y) {
