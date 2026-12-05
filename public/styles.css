@@ -1024,6 +1024,19 @@ button.secondary {
     line-height: 1.2;
   }
 
+  #log-summary {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .log li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
   .card {
     padding: 22px;
   }
