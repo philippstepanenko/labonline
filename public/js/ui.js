@@ -1,4 +1,4 @@
-import { state, hueForPlayer } from './state.js';
+import { state, hueForPlayer, playersInTurnOrder } from './state.js';
 import { PLAYER_COLORS, playerColorName } from './palette.js';
 
 const ESCAPE_MAP = {
@@ -345,7 +345,7 @@ function updatePanelToggle(toggle, collapsed, expandLabel, collapseLabel) {
 
 function renderPlayers() {
   const list = $('#players-panel');
-  list.innerHTML = state.players
+  list.innerHTML = playersInTurnOrder()
     .map((player) => {
       const tags = [`энергия: ${player.energy}`];
       if (player.id === state.youId) tags.push('вы');

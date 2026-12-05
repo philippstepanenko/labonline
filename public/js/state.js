@@ -23,6 +23,7 @@ export const state = {
   nextTurn: null,
   you: null,
   players: [],
+  turnOrder: [],
   playersCollapsed: false,
   eventsCollapsed: false,
   exitsRemaining: 0,
@@ -73,11 +74,23 @@ export function resetForStart(message) {
   state.nextTurn = null;
   state.you = null;
   state.players = [];
+  state.turnOrder = (message.order ?? []).map((player) => player.id);
   state.log = [];
   state.logExpanded = false;
   state.exitsRemaining = 0;
   state.spectate = null;
   state.watchedId = null;
+}
+
+export function playersInTurnOrder() {
+  if (state.turnOrder.length === 0) return state.players;
+
+  const rank = new Map(state.turnOrder.map((id, index) => [id, index]));
+  return [...state.players].sort((a, b) => {
+    const aRank = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+    const bRank = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+    return aRank - bRank;
+  });
 }
 
 export function applyState(message) {
