@@ -118,12 +118,12 @@
           <p class="muted">
             Игроки: <span id="lobby-count">0 / 0</span>
           </p>
-          <ul id="lobby-players" class="players-list"></ul>
           <div id="bot-controls" class="bot-controls" hidden>
             <button id="add-bot-button" class="secondary" type="button">
               Добавить бота
             </button>
           </div>
+          <ul id="lobby-players" class="players-list"></ul>
           <div id="color-picker">
             <h2>Ваш цвет</h2>
             <div
@@ -237,6 +237,19 @@
               >
                 <button type="button" data-view="2d" aria-pressed="true">2D</button>
                 <button type="button" data-view="3d" aria-pressed="false">3D</button>
+              </div>
+              <div
+                id="zoom-controls"
+                class="zoom-controls"
+                role="group"
+                aria-label="Масштаб"
+              >
+                <button type="button" data-zoom="out" aria-label="Отдалить">
+                  −
+                </button>
+                <button type="button" data-zoom="in" aria-label="Приблизить">
+                  +
+                </button>
               </div>
               <button
                 id="info-button"

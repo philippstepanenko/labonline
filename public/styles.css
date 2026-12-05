@@ -536,7 +536,9 @@ button.secondary {
   display: flex;
   align-items: center;
   gap: 8px;
+  row-gap: 6px;
   margin-top: 4px;
+  flex-wrap: wrap;
 }
 
 .view-toggle {
@@ -565,6 +567,37 @@ button.secondary {
 }
 
 .view-toggle button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.zoom-controls {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.zoom-controls button {
+  border: 0;
+  border-radius: 0;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.zoom-controls button + button {
+  border-left: 1px solid var(--border);
+}
+
+.zoom-controls button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.zoom-controls button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -745,12 +778,23 @@ button.secondary {
   align-items: center;
   justify-content: center;
   padding: 20px;
+  max-width: 100vw;
+  overflow-x: hidden;
   background: rgba(4, 7, 12, 0.72);
   backdrop-filter: blur(4px);
 }
 
 .modal {
   width: min(440px, 100%);
+  min-width: 0;
+  max-width: calc(100vw - 40px);
+  max-width: min(440px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .modal h2 {
@@ -868,13 +912,13 @@ button.secondary {
   }
 
   .stat-you {
-    grid-column: span 2;
+    grid-column: span 1;
     order: 5;
   }
 
   .stat-view {
-    grid-column: span 1;
-    order: 4;
+    grid-column: span 2;
+    order: 6;
     padding: 6px;
     display: flex;
     align-items: center;
@@ -948,10 +992,15 @@ button.secondary {
     opacity: 0.7;
   }
 
-  .stat-you,
-  .stat-view {
+  .stat-you {
     height: 64px;
     overflow: hidden;
+  }
+
+  .stat-view {
+    height: auto;
+    min-height: 48px;
+    overflow: visible;
   }
 
   #you-info {
@@ -973,6 +1022,19 @@ button.secondary {
     font-size: 10px;
     font-weight: 500;
     line-height: 1.2;
+  }
+
+  #log-summary {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .log li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .card {
@@ -1024,11 +1086,18 @@ button.secondary {
   .view-row {
     gap: 4px;
     margin-top: 0;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .view-toggle button {
     padding: 4px 6px;
     font-size: 12px;
+  }
+
+  .zoom-controls button {
+    padding: 4px 7px;
+    font-size: 13px;
   }
 
   .info-button {
@@ -1048,6 +1117,11 @@ button.secondary {
     font-size: 11px;
   }
 
+  .zoom-controls button {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+
   .info-button {
     width: 24px;
     height: 24px;
@@ -1055,6 +1129,11 @@ button.secondary {
 }
 
 @media (min-width: 861px) {
+  .stat-view {
+    flex: 1 1 270px;
+    min-width: 270px;
+  }
+
   #back-to-lobby-button {
     position: relative;
     top: -108px;

@@ -18,6 +18,7 @@ const view = new ViewManager({
   canvas2d: document.querySelector('#board'),
   canvas3d: document.querySelector('#board3d'),
   toggleRoot: document.querySelector('#view-toggle'),
+  zoomRoot: document.querySelector('#zoom-controls'),
 });
 view.attach();
 

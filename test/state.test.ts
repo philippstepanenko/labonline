@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyState, resetForStart, state } from '../public/js/state.js';
+import {
+  applyState,
+  playersInTurnOrder,
+  resetForStart,
+  state,
+} from '../public/js/state.js';
 
 function stateMessage(overrides: Record<string, unknown> = {}) {
   return {
@@ -39,6 +44,35 @@ describe('applyState: карта и использованные выходы', 
     state.logExpanded = true;
     resetForStart({ youId: 'p1', width: 5, height: 5 });
     expect(state.logExpanded).toBe(false);
+  });
+
+  it('хранит порядок хода и сортирует по нему игроков', () => {
+    resetForStart({
+      youId: 'p1',
+      width: 5,
+      height: 5,
+      order: [
+        { id: 'p3', name: 'P3' },
+        { id: 'p1', name: 'P1' },
+        { id: 'p2', name: 'P2' },
+      ],
+    });
+
+    expect(state.turnOrder).toEqual(['p3', 'p1', 'p2']);
+
+    state.players = [
+      { id: 'p2', name: 'P2' },
+      { id: 'p4', name: 'P4' },
+      { id: 'p1', name: 'P1' },
+      { id: 'p3', name: 'P3' },
+    ] as never;
+
+    expect(playersInTurnOrder().map((player) => player.id)).toEqual([
+      'p3',
+      'p1',
+      'p2',
+      'p4',
+    ]);
   });
 
   it('сохраняет следующего игрока и сбрасывает его при старте', () => {

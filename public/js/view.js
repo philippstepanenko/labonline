@@ -1,8 +1,17 @@
 import { state } from './state.js';
 import { BoardRenderer } from './render.js';
+import {
+  clampViewTiles,
+  DEFAULT_VIEW_TILES,
+  isOverview,
+  MAX_VIEW_TILES,
+  MIN_VIEW_TILES,
+  ZOOM_STEP,
+} from './camera.js';
 import { toast } from './ui.js';
 
 const STORAGE_KEY = 'labout.view-mode';
+const ZOOM_STORAGE_KEY = 'labout.zoom';
 const DEFAULT_MODE = '2d';
 
 function readMode() {
@@ -22,6 +31,24 @@ function storeMode(mode) {
   }
 }
 
+function readZoom() {
+  try {
+    const value = window.localStorage.getItem(ZOOM_STORAGE_KEY);
+    if (value === null) return DEFAULT_VIEW_TILES;
+    return clampViewTiles(Number(value));
+  } catch {
+    return DEFAULT_VIEW_TILES;
+  }
+}
+
+function storeZoom(value) {
+  try {
+    window.localStorage.setItem(ZOOM_STORAGE_KEY, String(value));
+  } catch {
+    // Хранилище может быть недоступно в приватном режиме.
+  }
+}
+
 function supportsWebGL() {
   try {
     const canvas = document.createElement('canvas');
@@ -32,10 +59,11 @@ function supportsWebGL() {
 }
 
 export class ViewManager {
-  constructor({ canvas2d, canvas3d, toggleRoot }) {
+  constructor({ canvas2d, canvas3d, toggleRoot, zoomRoot }) {
     this.canvas2d = canvas2d;
     this.canvas3d = canvas3d;
     this.toggleRoot = toggleRoot;
+    this.zoomRoot = zoomRoot;
     this.renderer2d = new BoardRenderer(canvas2d);
     this.renderer3d = null;
     this.mode = DEFAULT_MODE;
@@ -58,8 +86,48 @@ export class ViewManager {
     }
 
     this.mode = readMode();
+    state.viewTiles = readZoom();
+    this.attachZoom();
     this.applyMode();
     this.observeResize();
+  }
+
+  attachZoom() {
+    if (!this.zoomRoot) return;
+
+    this.zoomRoot.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-zoom]');
+      if (!button || button.disabled) return;
+      this.setZoom(button.dataset.zoom === 'in' ? -1 : 1);
+    });
+
+    this.updateZoomButtons();
+  }
+
+  setZoom(delta) {
+    const next = clampViewTiles(state.viewTiles + delta * ZOOM_STEP);
+    if (next === state.viewTiles) return;
+
+    state.viewTiles = next;
+    storeZoom(next);
+    this.updateZoomButtons();
+    this.draw(this.lastState ?? state);
+  }
+
+  updateZoomButtons(current = this.lastState ?? state) {
+    if (!this.zoomRoot) return;
+
+    const overview = isOverview(current);
+    for (const button of this.zoomRoot.querySelectorAll('button[data-zoom]')) {
+      if (overview) {
+        button.disabled = true;
+        continue;
+      }
+      button.disabled =
+        button.dataset.zoom === 'in'
+          ? state.viewTiles <= MIN_VIEW_TILES
+          : state.viewTiles >= MAX_VIEW_TILES;
+    }
   }
 
   observeResize() {
@@ -128,6 +196,7 @@ export class ViewManager {
 
   draw(current = state) {
     this.lastState = current;
+    this.updateZoomButtons(current);
 
     if (this.mode !== '3d') {
       this.renderer2d.draw(current);
