@@ -449,6 +449,44 @@ describe('Game: выходы и конец игры', () => {
     });
   });
 
+  it('запоминает, через какой выход сбежал игрок', () => {
+    const sent: SentMessage[] = [];
+    const game = createGame({
+      sent,
+      starts: [[1, 2], [3, 3]],
+      exits: [[2, 2]],
+    });
+
+    game.move('p1', 'right');
+
+    const snapshot = game.snapshotFor('p2');
+    expect(snapshot.escapes).toEqual([
+      { id: 'p1', name: 'P1', hue: 0, x: 2, y: 2 },
+    ]);
+  });
+
+  it('сохраняет порядок и координаты нескольких побегов', () => {
+    const sent: SentMessage[] = [];
+    const game = createGame({
+      sent,
+      starts: [[1, 2], [3, 2], [5, 5]],
+      exits: [[2, 2], [4, 2]],
+      order: ['p1', 'p2', 'p3'],
+      width: 7,
+      height: 7,
+    });
+
+    game.move('p1', 'right');
+    game.move('p2', 'right');
+
+    expect(game.phase).toBe('over');
+    const snapshot = game.snapshotFor('p3');
+    expect(snapshot.escapes).toEqual([
+      { id: 'p1', name: 'P1', hue: 0, x: 2, y: 2 },
+      { id: 'p2', name: 'P2', hue: 20, x: 4, y: 2 },
+    ]);
+  });
+
   it('показывает использованный выход другому игроку красной клеткой', () => {
     const sent: SentMessage[] = [];
     const game = createGame({

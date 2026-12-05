@@ -114,9 +114,18 @@ describe('applyState: карта и использованные выходы', 
     expect(state.known.get('2,1')).toBe('exitUsed');
   });
 
+  it('сохраняет записи о побегах и очищает их при старте', () => {
+    const escapes = [{ id: 'p1', name: 'P1', hue: 0, x: 2, y: 1 }];
+
+    applyState(stateMessage({ escapes }) as never);
+    expect(state.escapes).toEqual(escapes);
+
+    resetForStart({ youId: 'p1', width: 5, height: 5 });
+    expect(state.escapes).toEqual([]);
+  });
+
   it('в режиме наблюдения заменяет карту картой выбранного игрока', () => {
     state.known.set('9,9', 'exit');
-
     applyState(
       stateMessage({
         spectate: {

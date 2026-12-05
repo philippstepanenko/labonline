@@ -49,11 +49,13 @@ export class ThreeRenderer {
 
     this.tileGroup = new THREE.Group();
     this.playerGroup = new THREE.Group();
-    this.scene.add(this.tileGroup, this.playerGroup);
+    this.escapeGroup = new THREE.Group();
+    this.scene.add(this.tileGroup, this.playerGroup, this.escapeGroup);
 
     this.floorGeometry = new THREE.BoxGeometry(1, FLOOR_THICKNESS, 1);
     this.wallGeometry = new THREE.BoxGeometry(1, WALL_HEIGHT, 1);
     this.exitGeometry = new THREE.BoxGeometry(0.55, 0.08, 0.55);
+    this.escapeGeometry = new THREE.SphereGeometry(0.18, 12, 12);
     this.playerGeometry = new THREE.CapsuleGeometry(
       PLAYER_RADIUS,
       PLAYER_LENGTH,
@@ -126,6 +128,7 @@ export class ThreeRenderer {
     }
     this.tileMeshes.clear();
     this.playerGroup.clear();
+    this.escapeGroup.clear();
     this.lastState = null;
   }
 
@@ -134,6 +137,7 @@ export class ThreeRenderer {
     this.floorGeometry.dispose();
     this.wallGeometry.dispose();
     this.exitGeometry.dispose();
+    this.escapeGeometry.dispose();
     this.playerGeometry.dispose();
     this.ringGeometry.dispose();
     this.watchedRingGeometry.dispose();
@@ -161,6 +165,7 @@ export class ThreeRenderer {
     this.updateViewport(current);
     this.updateTiles(current);
     this.updatePlayers(current);
+    this.updateEscapes(current);
     this.updateCamera(current);
     this.renderer.render(this.scene, this.camera);
   }
@@ -326,6 +331,23 @@ export class ThreeRenderer {
       }
 
       this.playerGroup.add(group);
+    }
+  }
+
+  updateEscapes(current) {
+    this.escapeGroup.clear();
+    if (current.phase !== 'over') return;
+
+    const { width, height } = current;
+    for (const record of current.escapes ?? []) {
+      const world = tileToWorld(record.x, record.y, width, height);
+      const hue = Number.isFinite(record.hue) ? record.hue : hueForPlayer(record);
+      const mesh = new THREE.Mesh(
+        this.escapeGeometry,
+        this.playerMaterial(hue),
+      );
+      mesh.position.set(world.x, 0.24, world.z);
+      this.escapeGroup.add(mesh);
     }
   }
 }

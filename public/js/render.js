@@ -1,4 +1,4 @@
-import { pointKey, hueForPlayer, state } from './state.js';
+import { pointKey, hueForPlayer, hueForId, state } from './state.js';
 import { BOARD_BACKGROUND, tileColor, WALL_EDGE } from './palette.js';
 import { fitTileSize, measureBoardArea } from './layout.js';
 import {
@@ -202,6 +202,41 @@ export class BoardRenderer {
           ctx.fill();
         }
       });
+    }
+
+    if (current.phase === 'over') {
+      for (const record of current.escapes ?? []) {
+        if (!current.known.has(pointKey(record.x, record.y))) continue;
+
+        const centerX = record.x * tile + tile / 2;
+        const centerY = record.y * tile + tile / 2;
+        const hue = Number.isFinite(record.hue) ? record.hue : hueForId(record.id);
+        const radius = tile * 0.3;
+
+        ctx.beginPath();
+        ctx.arc(
+          centerX,
+          centerY,
+          radius + Math.max(1.5, tile * 0.05),
+          0,
+          Math.PI * 2,
+        );
+        ctx.lineWidth = Math.max(1.5, tile * 0.06);
+        ctx.strokeStyle = `hsl(${hue} 70% 62%)`;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.fillStyle = `hsl(${hue} 70% 52%)`;
+        ctx.fill();
+
+        const initial = (record.name || '?').trim().charAt(0).toUpperCase();
+        ctx.fillStyle = '#08111a';
+        ctx.font = `bold ${Math.max(8, Math.round(radius * 1.3))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(initial, centerX, centerY + 1);
+      }
     }
 
     ctx.restore();

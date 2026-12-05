@@ -6,6 +6,7 @@ import type {
   CellChar,
   CorridorWidth,
   Dir,
+  EscapeRecord,
   EventKind,
   MazeAlgorithm,
   NamedPlayer,
@@ -117,6 +118,7 @@ export class Game {
   private pending: PendingInteraction | null = null;
   private currentPhase: 'playing' | 'over' = 'playing';
   private log: string[] = [];
+  private readonly escapes: EscapeRecord[] = [];
   private readonly spectatePrefs = new Map<string, SpectatePreference>();
 
   constructor(options: GameOptions) {
@@ -464,6 +466,7 @@ export class Game {
       players: visiblePlayers,
       exitsRemaining: this.exits.size,
       usedExits: this.usedExitList(),
+      escapes: this.escapes.map((record) => ({ ...record })),
       log: [...this.log],
       ...(spectateTarget
         ? {
@@ -612,6 +615,13 @@ export class Game {
   private escape(player: GamePlayer): void {
     player.escaped = true;
     player.active = false;
+    this.escapes.push({
+      id: player.id,
+      name: player.name,
+      hue: player.hue,
+      x: player.pos.x,
+      y: player.pos.y,
+    });
     this.exits.delete(cellKey(player.pos.x, player.pos.y));
     this.usedExits.add(cellKey(player.pos.x, player.pos.y));
     this.logMessage('escape', `${player.name} нашёл выход и сбежал!`);

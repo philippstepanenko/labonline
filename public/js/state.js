@@ -29,6 +29,7 @@ export const state = {
   exitsRemaining: 0,
   log: [],
   logExpanded: false,
+  escapes: [],
   over: null,
   spectate: null,
   watchedId: null,
@@ -78,6 +79,7 @@ export function resetForStart(message) {
   state.log = [];
   state.logExpanded = false;
   state.exitsRemaining = 0;
+  state.escapes = [];
   state.spectate = null;
   state.watchedId = null;
 }
@@ -103,6 +105,7 @@ export function applyState(message) {
   state.players = message.players;
   state.exitsRemaining = message.exitsRemaining;
   state.log = message.log;
+  state.escapes = message.escapes ?? [];
   state.busy = false;
   state.spectate = message.spectate ?? null;
   state.watchedId = message.spectate?.targetId ?? null;

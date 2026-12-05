@@ -55,6 +55,14 @@ export interface StatePlayer {
   pos?: Point;
 }
 
+export interface EscapeRecord {
+  id: string;
+  name: string;
+  hue: number;
+  x: number;
+  y: number;
+}
+
 export interface VisibleArea {
   origin: Point;
   cells: CellChar[][];
@@ -87,6 +95,7 @@ export interface StateMessage {
   players: StatePlayer[];
   exitsRemaining: number;
   usedExits: [number, number][];
+  escapes: EscapeRecord[];
   log: string[];
   spectate?: SpectateState;
 }
