@@ -554,7 +554,10 @@ button.secondary {
   padding: 6px 16px;
   background: transparent;
   color: var(--muted);
-  font-weight: 600view-toggle button + button {
+  font-weight: 600;
+}
+
+.view-toggle button + button {
   border-left: 1px solid var(--border);
 }
 
