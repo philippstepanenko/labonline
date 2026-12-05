@@ -308,6 +308,15 @@ document.querySelector('#add-bot-button').addEventListener('click', () => {
   ensureConnection().send({ type: 'addBot' });
 });
 
+document
+  .querySelector('#maze-fast-bots')
+  .addEventListener('change', (event) => {
+    ensureConnection().send({
+      type: 'setFastBots',
+      value: event.target.checked,
+    });
+  });
+
 document.querySelector('#lobby-players').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-bot-id]');
   if (!button) return;

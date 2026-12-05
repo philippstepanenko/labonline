@@ -542,6 +542,30 @@ describe('WebSocket-сервер', () => {
     expect(rejected.code).toBe('game_running');
   });
 
+  it('владелец включает мгновенные ходы ботов, значение доходит до комнаты', async () => {
+    const url = await startServer();
+
+    const first = await connect(url);
+    const second = await connect(url);
+    clients.push(first, second);
+
+    const { lobby } = await createRoom(first, 'Аня', 9, 9);
+    expect(lobby.fastBots).toBe(false);
+
+    second.send({ type: 'joinRoom', name: 'Боря', roomId: lobby.roomId });
+    await second.waitFor((message) => message.type === 'welcome');
+    await second.waitFor(
+      (message) => message.type === 'lobby' && message.players.length === 2,
+    );
+
+    first.send({ type: 'setFastBots', value: true });
+    const updated = await second.waitFor(
+      (message) => message.type === 'lobby' && message.fastBots === true,
+    );
+    if (updated.type !== 'lobby') throw new Error('Ожидался lobby');
+    expect(updated.fastBots).toBe(true);
+  });
+
   it('шлёт heartbeat и не закрывает сокет без ответа pong', async () => {
     const url = await startServer({ heartbeatIntervalMs: 20 });
     const client = await connect(url);

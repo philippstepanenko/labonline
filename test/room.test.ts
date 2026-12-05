@@ -265,3 +265,67 @@ describe('Боты в комнате', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('Настройка ускоренных ботов', () => {
+  it('по умолчанию выключена, владелец может включить, гость — нет', () => {
+    const { sent, sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addPlayer('guest', 'Guest', sendFor('guest'));
+
+    expect(lastLobby(sent, 'owner').fastBots).toBe(false);
+
+    expect(room.setFastBots('guest', true)).toMatchObject({
+      ok: false,
+      code: 'not_owner',
+    });
+    expect(room.setFastBots('owner', true)).toEqual({ ok: true });
+    expect(lastLobby(sent, 'guest').fastBots).toBe(true);
+  });
+
+  it('нельзя менять после начала игры', () => {
+    const { sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addBot('owner');
+    room.setReady('owner', true);
+
+    expect(room.currentPhase).toBe('playing');
+    expect(room.setFastBots('owner', true)).toMatchObject({
+      ok: false,
+      code: 'game_running',
+    });
+  });
+
+  it('мгновенно проигрывает ходы, когда остались только боты', () => {
+    vi.useFakeTimers();
+    const { sent, sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addBot('owner');
+    expect(room.setFastBots('owner', true)).toEqual({ ok: true });
+    room.setReady('owner', true);
+
+    const internals = room as unknown as {
+      players: Map<string, { active: boolean; escaped: boolean }>;
+      scheduleBot: () => void;
+    };
+    const owner = internals.players.get('owner')!;
+    owner.active = false;
+    owner.escaped = true;
+
+    const countStates = () =>
+      (sent.get('owner') ?? []).filter((message) => message.type === 'state')
+        .length;
+
+    const before = countStates();
+    internals.scheduleBot();
+    const after = countStates();
+
+    expect(after).toBeGreaterThan(before);
+    expect(room.currentPhase).toBe('over');
+  });
+});

@@ -132,6 +132,7 @@ export type ClientMessage =
   | { type: 'setMazeSize'; width: number; height: number }
   | { type: 'setColor'; hue: number }
   | { type: 'ready'; value: boolean }
+  | { type: 'setFastBots'; value: boolean }
   | { type: 'move'; dir: Dir }
   | { type: 'chooseAction'; action: 'swap' | 'fight' }
   | { type: 'respondSwap'; accept: boolean }
@@ -160,6 +161,7 @@ export type ServerMessage =
       players: LobbyPlayer[];
       maxPlayers: number;
       minPlayers: number;
+      fastBots: boolean;
       canStart: boolean;
     }
   | {

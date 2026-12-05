@@ -177,6 +177,7 @@ export function renderLobby(message) {
 
   $('#bot-controls').hidden = !isOwner;
   $('#add-bot-button').disabled = message.players.length >= message.maxPlayers;
+  $('#maze-fast-bots').checked = Boolean(message.fastBots);
 
   const hint = $('#lobby-hint');
   if (message.canStart) {

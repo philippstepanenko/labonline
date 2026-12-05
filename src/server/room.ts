@@ -16,7 +16,7 @@ import type {
   SendFn,
   ServerMessage,
 } from '../shared/protocol';
-import { BOT_ACTION_DELAY_MS, nextBotId, performBotAction } from './bot';
+import { BOT_ACTION_DELAY_MS, hasActiveHuman, nextBotId, performBotAction } from './bot';
 import { Game, type GamePlayer } from './game';
 import {
   generateMaze,
@@ -92,6 +92,7 @@ export class Room {
   private mazeHeight: MazeDimensionChoice;
   private mazeAlgorithm: MazeAlgorithmChoice;
   private corridorWidth: CorridorWidthChoice;
+  private fastBots = false;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -142,6 +143,10 @@ export class Room {
 
   get currentCorridorWidth(): CorridorWidthChoice {
     return this.corridorWidth;
+  }
+
+  get currentFastBots(): boolean {
+    return this.fastBots;
   }
 
   addPlayer(id: string, name: string, send: SendFn): AddPlayerResult {
@@ -370,6 +375,27 @@ export class Room {
     });
   }
 
+  setFastBots(id: string, value: boolean): RoomActionResult {
+    if (this.phase !== 'lobby') {
+      return {
+        ok: false,
+        code: 'game_running',
+        message: 'Настройку можно менять только до начала игры',
+      };
+    }
+    if (id !== this.ownerId) {
+      return {
+        ok: false,
+        code: 'not_owner',
+        message: 'Менять настройку может только создатель комнаты',
+      };
+    }
+
+    this.fastBots = Boolean(value);
+    this.broadcastLobby();
+    return { ok: true };
+  }
+
   setColor(id: string, hue: number): RoomActionResult {
     if (this.phase !== 'lobby') {
       return {
@@ -494,6 +520,18 @@ export class Room {
       case 'ready':
         this.setReady(id, message.value);
         return;
+
+      case 'setFastBots': {
+        const result = this.setFastBots(id, message.value);
+        if (!result.ok) {
+          this.sendTo(player, {
+            type: 'error',
+            code: result.code,
+            message: result.message,
+          });
+        }
+        return;
+      }
 
       case 'move':
         if (this.phase === 'playing' && this.game) {
@@ -711,6 +749,7 @@ export class Room {
         players,
         maxPlayers: this.config.maxPlayers,
         minPlayers: this.config.minPlayers,
+        fastBots: this.fastBots,
         canStart,
       });
     }
@@ -760,7 +799,19 @@ export class Room {
     this.clearBotTimer();
     if (this.phase !== 'playing' || !this.game) return;
 
-    const botId = nextBotId(this.game, this.botIds());
+    if (this.fastBots && !hasActiveHuman(this.players.values())) {
+      this.playBotsInstantly();
+      return;
+    }
+
+    this.scheduleNextBot(BOT_ACTION_DELAY_MS);
+  }
+
+  private scheduleNextBot(delay: number): void {
+    const game = this.game;
+    if (!game) return;
+
+    const botId = nextBotId(game, this.botIds());
     if (!botId) return;
 
     this.botTimer = setTimeout(() => {
@@ -768,7 +819,32 @@ export class Room {
       if (this.phase !== 'playing' || !this.game) return;
       const acted = performBotAction(this.game, botId, this.rng);
       if (acted) this.scheduleBot();
-    }, BOT_ACTION_DELAY_MS);
+    }, delay);
+    this.botTimer.unref?.();
+  }
+
+  private playBotsInstantly(): void {
+    const maxSteps = 200;
+    for (let step = 0; step < maxSteps; step++) {
+      const game = this.game;
+      if (this.phase !== 'playing' || !game) return;
+
+      if (!this.fastBots || hasActiveHuman(this.players.values())) {
+        this.scheduleNextBot(BOT_ACTION_DELAY_MS);
+        return;
+      }
+
+      const botId = nextBotId(game, this.botIds());
+      if (!botId) return;
+
+      const acted = performBotAction(game, botId, this.rng);
+      if (!acted) return;
+    }
+
+    this.botTimer = setTimeout(() => {
+      this.botTimer = null;
+      this.scheduleBot();
+    }, 0);
     this.botTimer.unref?.();
   }
 

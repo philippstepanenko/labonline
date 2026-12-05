@@ -119,9 +119,19 @@
             Игроки: <span id="lobby-count">0 / 0</span>
           </p>
           <div id="bot-controls" class="bot-controls" hidden>
-            <button id="add-bot-button" class="secondary" type="button">
-              Добавить бота
+            <button
+              id="add-bot-button"
+              class="secondary"
+              type="button"
+              aria-label="Добавить бота"
+            >
+              <span class="add-bot-full">Добавить бота</span>
+              <span class="add-bot-short">Бот</span>
             </button>
+            <label class="fast-bots-row">
+              <input type="checkbox" id="maze-fast-bots" />
+              Быстрые ходы ботов (без игроков)
+            </label>
           </div>
           <ul id="lobby-players" class="players-list"></ul>
           <div id="color-picker">

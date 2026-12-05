@@ -223,11 +223,49 @@ form label {
 }
 
 .bot-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
   margin: -8px 0 16px;
 }
 
 .bot-controls button {
-  width: 100%;
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+
+.add-bot-short {
+  display: none;
+}
+
+.fast-bots-row {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 0;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.fast-bots-row input {
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  accent-color: var(--accent);
+}
+
+.fast-bots-row input:focus {
+  box-shadow: none;
 }
 
 .remove-bot-button {
@@ -1041,6 +1079,20 @@ button.secondary {
     padding: 22px;
   }
 
+  .bot-controls {
+    gap: 8px;
+  }
+
+  .bot-controls button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .fast-bots-row {
+    gap: 6px;
+    font-size: 12px;
+  }
+
   #maze-size-form .size-row {
     flex-wrap: wrap;
     gap: 8px;
@@ -1111,7 +1163,31 @@ button.secondary {
   }
 }
 
+@media (max-width: 480px) {
+  .add-bot-full {
+    display: none;
+  }
+
+  .add-bot-short {
+    display: inline;
+  }
+}
+
 @media (max-width: 380px) {
+  .bot-controls {
+    gap: 6px;
+  }
+
+  .bot-controls button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .fast-bots-row {
+    gap: 5px;
+    font-size: 11px;
+  }
+
   .view-toggle button {
     padding: 3px 4px;
     font-size: 11px;
@@ -1125,6 +1201,17 @@ button.secondary {
   .info-button {
     width: 24px;
     height: 24px;
+  }
+}
+
+@media (max-width: 320px) {
+  .bot-controls button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .fast-bots-row {
+    font-size: 10px;
   }
 }
 
