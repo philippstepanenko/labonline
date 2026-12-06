@@ -194,6 +194,12 @@ export class ViewManager {
     return this.mode === '3d' ? this.renderer3d : this.renderer2d;
   }
 
+  cellAt(clientX, clientY) {
+    const renderer = this.activeRenderer();
+    if (!renderer || typeof renderer.cellAt !== 'function') return null;
+    return renderer.cellAt(clientX, clientY);
+  }
+
   draw(current = state) {
     this.lastState = current;
     this.updateZoomButtons(current);

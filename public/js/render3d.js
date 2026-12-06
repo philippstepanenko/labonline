@@ -9,6 +9,7 @@ import {
 } from './render3d-model.js';
 import { hueForPlayer } from './state.js';
 import { measureBoardArea } from './layout.js';
+import { cellAtWorldPoint } from './controls.js';
 import {
   focusPoint,
   isOverview,
@@ -92,10 +93,37 @@ export class ThreeRenderer {
 
     this.tileMeshes = new Map();
     this.lastState = null;
+
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   }
 
   resize() {
     if (this.lastState) this.draw(this.lastState);
+  }
+
+  cellAt(clientX, clientY) {
+    if (!this.lastState) return null;
+
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+
+    this.pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    const hit = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(this.groundPlane, hit)) return null;
+
+    return cellAtWorldPoint({
+      x: hit.x,
+      z: hit.z,
+      width: this.lastState.width,
+      height: this.lastState.height,
+    });
   }
 
   reset() {

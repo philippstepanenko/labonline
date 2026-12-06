@@ -1,6 +1,7 @@
 import { pointKey, hueForPlayer, hueForId, state } from './state.js';
 import { BOARD_BACKGROUND, playerColor, tileColor, WALL_EDGE } from './palette.js';
 import { fitTileSize, measureBoardArea } from './layout.js';
+import { cellAtBoardPoint } from './controls.js';
 import {
   centerOffset,
   focusPoint,
@@ -16,6 +17,7 @@ export class BoardRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.lastView = null;
   }
 
   resize() {
@@ -26,6 +28,27 @@ export class BoardRenderer {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.lastView = null;
+  }
+
+  cellAt(clientX, clientY) {
+    const view = this.lastView;
+    if (!view) return null;
+
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+
+    const x = ((clientX - rect.left) * view.cssWidth) / rect.width;
+    const y = ((clientY - rect.top) * view.cssHeight) / rect.height;
+
+    return cellAtBoardPoint({
+      x,
+      y,
+      offset: view.offset,
+      tile: view.tile,
+      width: view.width,
+      height: view.height,
+    });
   }
 
   dispose() {
@@ -93,6 +116,15 @@ export class BoardRenderer {
       width,
       height,
     });
+
+    this.lastView = {
+      width,
+      height,
+      tile,
+      offset: { ...offset },
+      cssWidth,
+      cssHeight,
+    };
 
     const escapeHues = new Map();
     for (const record of current.escapes ?? []) {

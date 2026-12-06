@@ -1,7 +1,8 @@
 import { createConnection } from './net.js';
-import { state, resetForStart, applyState, canMove } from './state.js';
+import { state, resetForStart, applyState, canMove, pointKey } from './state.js';
 import { ViewManager } from './view.js';
 import { attachSwipeControls } from './swipe.js';
+import { neighborDirection } from './controls.js';
 import * as ui from './ui.js';
 
 const mobileQuery = window.matchMedia('(max-width: 560px)');
@@ -365,6 +366,24 @@ attachSwipeControls(document.querySelector('.board-wrap'), (dir) => {
   if (state.screen !== 'game') return;
   sendMove(dir);
 });
+
+function handleBoardPointerUp(event) {
+  if (state.screen !== 'game') return;
+  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+
+  const cell = view.cellAt(event.clientX, event.clientY);
+  if (!cell) return;
+
+  const dir = neighborDirection(state.you?.pos, cell);
+  if (!dir) return;
+  if (state.known.get(pointKey(cell.x, cell.y)) === 'wall') return;
+
+  sendMove(dir);
+}
+
+for (const canvas of document.querySelectorAll('#board, #board3d')) {
+  canvas.addEventListener('pointerup', handleBoardPointerUp);
+}
 
 document.querySelector('#spectate-options').addEventListener('click', (event) => {
   const auto = event.target.closest('button[data-spectate="auto"]');
