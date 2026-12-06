@@ -1,5 +1,5 @@
 import { pointKey, hueForPlayer, hueForId, state } from './state.js';
-import { BOARD_BACKGROUND, tileColor, WALL_EDGE } from './palette.js';
+import { BOARD_BACKGROUND, playerColor, tileColor, WALL_EDGE } from './palette.js';
 import { fitTileSize, measureBoardArea } from './layout.js';
 import {
   centerOffset,
@@ -94,6 +94,12 @@ export class BoardRenderer {
       height,
     });
 
+    const escapeHues = new Map();
+    for (const record of current.escapes ?? []) {
+      const hue = Number.isFinite(record.hue) ? record.hue : hueForId(record.id);
+      escapeHues.set(pointKey(record.x, record.y), hue);
+    }
+
     ctx.save();
     ctx.translate(offset.x, offset.y);
 
@@ -104,8 +110,9 @@ export class BoardRenderer {
         if (!cell) continue;
         const visible = current.visibleNow.has(key);
 
-        const isExit = cell === 'exit' || cell === 'exitUsed';
-        const fill = isExit
+        const isExit = cell === 'exit';
+        const isExitUsed = cell === 'exitUsed';
+        const fill = isExit || isExitUsed
           ? tileColor('floor', visible)
           : tileColor(cell, visible);
 
@@ -120,15 +127,31 @@ export class BoardRenderer {
           ctx.strokeRect(x * tile + 1, y * tile + 1, tile - 2, tile - 2);
         }
 
-        if (isExit) {
-          const size = tile * 0.55;
-          ctx.fillStyle = tileColor(cell, visible);
-          ctx.fillRect(
-            x * tile + (tile - size) / 2,
-            y * tile + (tile - size) / 2,
-            size,
-            size,
-          );
+        if (isExit || isExitUsed) {
+          const centerX = x * tile + tile / 2;
+          const centerY = y * tile + tile / 2;
+
+          if (isExit) {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, tile * 0.2, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(1.5, tile * 0.09);
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+          } else {
+            const hue = escapeHues.get(key);
+            if (hue !== undefined) {
+              const half = tile * 0.24;
+              ctx.beginPath();
+              ctx.moveTo(centerX - half, centerY - half);
+              ctx.lineTo(centerX + half, centerY + half);
+              ctx.moveTo(centerX + half, centerY - half);
+              ctx.lineTo(centerX - half, centerY + half);
+              ctx.lineCap = 'round';
+              ctx.lineWidth = Math.max(2, tile * 0.12);
+              ctx.strokeStyle = playerColor(hue);
+              ctx.stroke();
+            }
+          }
         }
       }
     }
@@ -202,41 +225,6 @@ export class BoardRenderer {
           ctx.fill();
         }
       });
-    }
-
-    if (current.phase === 'over') {
-      for (const record of current.escapes ?? []) {
-        if (!current.known.has(pointKey(record.x, record.y))) continue;
-
-        const centerX = record.x * tile + tile / 2;
-        const centerY = record.y * tile + tile / 2;
-        const hue = Number.isFinite(record.hue) ? record.hue : hueForId(record.id);
-        const radius = tile * 0.3;
-
-        ctx.beginPath();
-        ctx.arc(
-          centerX,
-          centerY,
-          radius + Math.max(1.5, tile * 0.05),
-          0,
-          Math.PI * 2,
-        );
-        ctx.lineWidth = Math.max(1.5, tile * 0.06);
-        ctx.strokeStyle = `hsl(${hue} 70% 62%)`;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-        ctx.fillStyle = `hsl(${hue} 70% 52%)`;
-        ctx.fill();
-
-        const initial = (record.name || '?').trim().charAt(0).toUpperCase();
-        ctx.fillStyle = '#08111a';
-        ctx.font = `bold ${Math.max(8, Math.round(radius * 1.3))}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(initial, centerX, centerY + 1);
-      }
     }
 
     ctx.restore();

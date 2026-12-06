@@ -49,13 +49,12 @@ export class ThreeRenderer {
 
     this.tileGroup = new THREE.Group();
     this.playerGroup = new THREE.Group();
-    this.escapeGroup = new THREE.Group();
-    this.scene.add(this.tileGroup, this.playerGroup, this.escapeGroup);
+    this.scene.add(this.tileGroup, this.playerGroup);
 
     this.floorGeometry = new THREE.BoxGeometry(1, FLOOR_THICKNESS, 1);
     this.wallGeometry = new THREE.BoxGeometry(1, WALL_HEIGHT, 1);
-    this.exitGeometry = new THREE.BoxGeometry(0.55, 0.08, 0.55);
-    this.escapeGeometry = new THREE.SphereGeometry(0.18, 12, 12);
+    this.exitRingGeometry = new THREE.TorusGeometry(0.2, 0.035, 8, 28);
+    this.crossGeometry = new THREE.BoxGeometry(0.6, 0.04, 0.1);
     this.playerGeometry = new THREE.CapsuleGeometry(
       PLAYER_RADIUS,
       PLAYER_LENGTH,
@@ -83,32 +82,9 @@ export class ThreeRenderer {
           color: TILE_COLORS.wall.visible,
         }),
       },
-      exit: {
-        remembered: new THREE.MeshLambertMaterial({
-          color: TILE_COLORS.exit.remembered,
-          emissive: TILE_COLORS.exit.remembered,
-          emissiveIntensity: 0.25,
-        }),
-        visible: new THREE.MeshLambertMaterial({
-          color: TILE_COLORS.exit.visible,
-          emissive: TILE_COLORS.exit.visible,
-          emissiveIntensity: 0.6,
-        }),
-      },
-      exitUsed: {
-        remembered: new THREE.MeshLambertMaterial({
-          color: TILE_COLORS.exitUsed.remembered,
-          emissive: TILE_COLORS.exitUsed.remembered,
-          emissiveIntensity: 0.25,
-        }),
-        visible: new THREE.MeshLambertMaterial({
-          color: TILE_COLORS.exitUsed.visible,
-          emissive: TILE_COLORS.exitUsed.visible,
-          emissiveIntensity: 0.6,
-        }),
-      },
     };
 
+    this.exitRingMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.watchedRingMaterial = new THREE.MeshBasicMaterial({ color: 0x33ccff });
     this.defeatedMaterial = new THREE.MeshBasicMaterial({ color: 0xff6b6b });
@@ -128,7 +104,6 @@ export class ThreeRenderer {
     }
     this.tileMeshes.clear();
     this.playerGroup.clear();
-    this.escapeGroup.clear();
     this.lastState = null;
   }
 
@@ -136,12 +111,13 @@ export class ThreeRenderer {
     this.reset();
     this.floorGeometry.dispose();
     this.wallGeometry.dispose();
-    this.exitGeometry.dispose();
-    this.escapeGeometry.dispose();
+    this.exitRingGeometry.dispose();
+    this.crossGeometry.dispose();
     this.playerGeometry.dispose();
     this.ringGeometry.dispose();
     this.watchedRingGeometry.dispose();
     this.defeatedGeometry.dispose();
+    this.exitRingMaterial.dispose();
     this.ringMaterial.dispose();
     this.watchedRingMaterial.dispose();
     this.defeatedMaterial.dispose();
@@ -165,7 +141,6 @@ export class ThreeRenderer {
     this.updateViewport(current);
     this.updateTiles(current);
     this.updatePlayers(current);
-    this.updateEscapes(current);
     this.updateCamera(current);
     this.renderer.render(this.scene, this.camera);
   }
@@ -225,6 +200,12 @@ export class ThreeRenderer {
     const tileData = collectTiles(current);
     const { width, height } = current;
 
+    const escapeHues = new Map();
+    for (const record of current.escapes ?? []) {
+      const hue = Number.isFinite(record.hue) ? record.hue : hueForPlayer(record);
+      escapeHues.set(tileKey(record.x, record.y), hue);
+    }
+
     for (const staleKey of staleTileKeys(this.tileMeshes.keys(), tileData)) {
       const entry = this.tileMeshes.get(staleKey);
       if (!entry) continue;
@@ -243,12 +224,26 @@ export class ThreeRenderer {
       }
 
       if (!entry) {
-        const mesh = this.createTileMesh(tile.type);
+        const mesh = this.createTileMesh(
+          tile.type,
+          escapeHues.get(key),
+          tile.visible,
+        );
         const world = tileToWorld(tile.x, tile.y, width, height);
         mesh.position.set(world.x, mesh.userData.baseY, world.z);
         this.tileGroup.add(mesh);
         entry = { mesh, type: tile.type };
         this.tileMeshes.set(key, entry);
+      }
+
+      if (tile.type === 'exit' || tile.type === 'exitUsed') {
+        const base = entry.mesh.children[0];
+        if (base) {
+          base.material = tile.visible
+            ? this.tileMaterials.floor.visible
+            : this.tileMaterials.floor.remembered;
+        }
+        continue;
       }
 
       const materials = this.tileMaterials[tile.type];
@@ -258,7 +253,7 @@ export class ThreeRenderer {
     }
   }
 
-  createTileMesh(type) {
+  createTileMesh(type, hue, visible) {
     if (type === 'wall') {
       const mesh = new THREE.Mesh(
         this.wallGeometry,
@@ -269,12 +264,38 @@ export class ThreeRenderer {
     }
 
     if (type === 'exit' || type === 'exitUsed') {
-      const mesh = new THREE.Mesh(
-        this.exitGeometry,
-        this.tileMaterials[type].remembered,
+      const group = new THREE.Group();
+      group.userData.baseY = 0;
+
+      const base = new THREE.Mesh(
+        this.floorGeometry,
+        visible
+          ? this.tileMaterials.floor.visible
+          : this.tileMaterials.floor.remembered,
       );
-      mesh.userData.baseY = 0.04;
-      return mesh;
+      base.position.y = -FLOOR_THICKNESS / 2;
+      group.add(base);
+
+      if (type === 'exit') {
+        const ring = new THREE.Mesh(
+          this.exitRingGeometry,
+          this.exitRingMaterial,
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.06;
+        group.add(ring);
+      } else {
+        const hueValue = Number.isFinite(hue) ? hue : 0;
+        const material = this.playerMaterial(hueValue);
+        for (const angle of [Math.PI / 4, -Math.PI / 4]) {
+          const bar = new THREE.Mesh(this.crossGeometry, material);
+          bar.rotation.y = angle;
+          bar.position.y = 0.06;
+          group.add(bar);
+        }
+      }
+
+      return group;
     }
 
     const mesh = new THREE.Mesh(
@@ -331,23 +352,6 @@ export class ThreeRenderer {
       }
 
       this.playerGroup.add(group);
-    }
-  }
-
-  updateEscapes(current) {
-    this.escapeGroup.clear();
-    if (current.phase !== 'over') return;
-
-    const { width, height } = current;
-    for (const record of current.escapes ?? []) {
-      const world = tileToWorld(record.x, record.y, width, height);
-      const hue = Number.isFinite(record.hue) ? record.hue : hueForPlayer(record);
-      const mesh = new THREE.Mesh(
-        this.escapeGeometry,
-        this.playerMaterial(hue),
-      );
-      mesh.position.set(world.x, 0.24, world.z);
-      this.escapeGroup.add(mesh);
     }
   }
 }
