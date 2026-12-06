@@ -353,7 +353,7 @@ export class ThreeRenderer {
       body.position.y = (PLAYER_LENGTH + PLAYER_RADIUS * 2) / 2;
       group.add(body);
 
-      if (isYou) {
+      if (isYou && player.isTurn) {
         const ring = new THREE.Mesh(this.ringGeometry, this.ringMaterial);
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.05;

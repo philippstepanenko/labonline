@@ -217,7 +217,7 @@ export class BoardRenderer {
         ctx.fillStyle = `hsl(${hue} 70% 52%)`;
         ctx.fill();
 
-        if (player.id === current.youId) {
+        if (player.id === current.youId && player.isTurn) {
           ctx.lineWidth = Math.max(2, tile * 0.11);
           ctx.strokeStyle = '#ffffff';
           ctx.stroke();
