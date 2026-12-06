@@ -105,6 +105,7 @@ export class Game {
   private readonly walls: boolean[][];
   private readonly exits: Set<string>;
   private readonly usedExits = new Set<string>();
+  private readonly removedExits = new Set<string>();
   private readonly players: GamePlayer[];
   private readonly byId = new Map<string, GamePlayer>();
   private readonly order: string[];
@@ -318,6 +319,9 @@ export class Game {
       return;
     }
 
+    const closedExit = wasActive ? this.closeExitNearest(player.pos) : false;
+    const closedNote = closedExit ? ', один из выходов закрылся' : '';
+
     const pendingInvolvesPlayer =
       this.pending !== null &&
       (this.pending.initiatorId === playerId ||
@@ -328,7 +332,7 @@ export class Game {
       if (wasActive) {
         this.logMessage(
           'disconnect',
-          `${player.name} отключился, взаимодействие отменено`,
+          `${player.name} отключился, взаимодействие отменено${closedNote}`,
         );
       }
       this.finishTurn();
@@ -336,7 +340,10 @@ export class Game {
     }
 
     if (wasActive) {
-      this.logMessage('disconnect', `${player.name} отключился`);
+      this.logMessage(
+        'disconnect',
+        `${player.name} отключился${closedNote}`,
+      );
     }
 
     if (this.currentPlayerId === playerId) {
@@ -466,6 +473,7 @@ export class Game {
       players: visiblePlayers,
       exitsRemaining: this.exits.size,
       usedExits: this.usedExitList(),
+      removedExits: this.removedExitList(),
       escapes: this.escapes.map((record) => ({ ...record })),
       log: [...this.log],
       ...(spectateTarget
@@ -503,7 +511,11 @@ export class Game {
 
   knownFor(playerId: string): Map<string, CellChar> {
     const player = this.byId.get(playerId);
-    return new Map(player?.known ?? []);
+    const known = new Map(player?.known ?? []);
+    for (const key of this.removedExits) {
+      if (known.has(key)) known.set(key, '.');
+    }
+    return known;
   }
 
   private currentPlayer(): GamePlayer | null {
@@ -586,6 +598,36 @@ export class Game {
     return result;
   }
 
+  private removedExitList(): [number, number][] {
+    const result: [number, number][] = [];
+    for (const key of this.removedExits) {
+      const [x, y] = key.split(',').map(Number);
+      if (Number.isFinite(x) && Number.isFinite(y)) result.push([x, y]);
+    }
+    return result;
+  }
+
+  private closeExitNearest(from: Point): boolean {
+    let nearestKey: string | null = null;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+
+    for (const key of this.exits) {
+      const [x, y] = key.split(',').map(Number);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const distance = Math.abs(x - from.x) + Math.abs(y - from.y);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestKey = key;
+      }
+    }
+
+    if (!nearestKey) return false;
+
+    this.exits.delete(nearestKey);
+    this.removedExits.add(nearestKey);
+    return true;
+  }
+
   private serializeKnown(
     player: GamePlayer,
   ): Array<[number, number, CellChar]> {
@@ -599,6 +641,7 @@ export class Game {
       let cell = remembered;
       if (this.exits.has(key)) cell = 'E';
       else if (this.usedExits.has(key)) cell = 'X';
+      else if (this.removedExits.has(key)) cell = '.';
 
       entries.push([x, y, cell]);
     }
@@ -693,10 +736,7 @@ export class Game {
     const escapedPlayers = this.players.filter((player) => player.escaped);
     const activePlayers = this.players.filter((player) => player.active);
 
-    if (
-      escapedPlayers.length < this.startCount - 1 &&
-      activePlayers.length > 0
-    ) {
+    if (activePlayers.length > 1) {
       return false;
     }
 

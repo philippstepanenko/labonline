@@ -95,6 +95,7 @@ export interface StateMessage {
   players: StatePlayer[];
   exitsRemaining: number;
   usedExits: [number, number][];
+  removedExits: [number, number][];
   escapes: EscapeRecord[];
   log: string[];
   spectate?: SpectateState;

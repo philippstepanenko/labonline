@@ -501,7 +501,7 @@ describe('Game: выходы и конец игры', () => {
     expect(snapshot.visible.cells[2][2]).toBe('X');
   });
 
-  it('не завершает игру, пока последний активный игрок не сбежал', () => {
+  it('завершает игру, когда после отключений остаётся один активный игрок', () => {
     const sent: SentMessage[] = [];
     const game = createGame({
       sent,
@@ -513,19 +513,21 @@ describe('Game: выходы и конец игры', () => {
     });
 
     game.disconnect('p2');
-    game.disconnect('p3');
 
     expect(game.phase).toBe('playing');
+    expect(game.exitsRemaining).toBe(1);
     expect(game.currentPlayerId).toBe('p1');
 
-    game.move('p1', 'down');
-    game.move('p1', 'down');
+    game.disconnect('p3');
 
     expect(game.phase).toBe('over');
+    expect(game.exitsRemaining).toBe(0);
+    expect(game.currentPlayerId).toBeNull();
+
     const over = sent.find((entry) => entry.message.type === 'gameOver');
     expect(over?.message).toMatchObject({
-      escaped: ['P1'],
-      losers: ['P2', 'P3'],
+      escaped: [],
+      losers: ['P1', 'P2', 'P3'],
     });
   });
 });
@@ -551,15 +553,57 @@ describe('Game: отключения', () => {
     expect(playerState(game, 'p2').connected).toBe(false);
     expect(game.currentPlayerId).toBe('p3');
   });
+
+  it('убирает ближайший к выбывшему выход и сообщает его координаты', () => {
+    const sent: SentMessage[] = [];
+    const game = createGame({
+      sent,
+      starts: [[1, 1], [5, 5], [3, 1], [1, 5]],
+      exits: [[2, 2], [5, 1], [3, 5]],
+      order: ['p1', 'p2', 'p3', 'p4'],
+      width: 7,
+      height: 7,
+    });
+
+    expect(game.exitsRemaining).toBe(3);
+
+    game.disconnect('p2');
+
+    expect(game.exitsRemaining).toBe(2);
+    const snapshot = game.snapshotFor('p1');
+    expect(snapshot.removedExits).toEqual([[3, 5]]);
+    expect(snapshot.usedExits).toEqual([]);
+  });
+
+  it('не убирает выход, когда отключается уже сбежавший игрок', () => {
+    const sent: SentMessage[] = [];
+    const game = createGame({
+      sent,
+      starts: [[1, 1], [3, 1], [5, 5]],
+      exits: [[2, 1], [3, 3]],
+      order: ['p1', 'p2', 'p3'],
+      width: 7,
+      height: 7,
+    });
+
+    game.move('p1', 'right');
+    expect(playerState(game, 'p1').escaped).toBe(true);
+    const before = game.exitsRemaining;
+
+    game.disconnect('p1');
+
+    expect(game.exitsRemaining).toBe(before);
+    expect(game.snapshotFor('p2').removedExits).toEqual([]);
+  });
 });
 
 describe('Game: наблюдение после побега', () => {
   function spectateGame(sent: SentMessage[]): Game {
     return createGame({
       sent,
-      starts: [[1, 1], [3, 1], [5, 5]],
+      starts: [[1, 1], [3, 1], [5, 5], [1, 5]],
       exits: [[2, 1]],
-      order: ['p1', 'p2', 'p3'],
+      order: ['p1', 'p2', 'p3', 'p4'],
       width: 7,
       height: 7,
     });

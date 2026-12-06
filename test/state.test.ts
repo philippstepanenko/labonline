@@ -30,6 +30,7 @@ function stateMessage(overrides: Record<string, unknown> = {}) {
     players: [],
     exitsRemaining: 1,
     usedExits: [],
+    removedExits: [],
     log: [],
     ...overrides,
   };
@@ -112,6 +113,32 @@ describe('applyState: карта и использованные выходы', 
     );
 
     expect(state.known.get('2,1')).toBe('exitUsed');
+  });
+
+  it('стирает запомненный выход, когда он закрылся', () => {
+    applyState(
+      stateMessage({
+        visible: {
+          origin: { x: 2, y: 1 },
+          cells: [['E', '#']],
+          exits: [[2, 1]],
+        },
+      }) as never,
+    );
+    expect(state.known.get('2,1')).toBe('exit');
+
+    applyState(
+      stateMessage({
+        visible: {
+          origin: { x: 4, y: 4 },
+          cells: [['.']],
+          exits: [],
+        },
+        removedExits: [[2, 1]],
+      }) as never,
+    );
+
+    expect(state.known.get('2,1')).toBe('floor');
   });
 
   it('сохраняет записи о побегах и очищает их при старте', () => {

@@ -136,6 +136,13 @@ export function applyState(message) {
       state.known.set(key, 'exitUsed');
     }
   }
+
+  for (const [x, y] of message.removedExits ?? []) {
+    const key = pointKey(x, y);
+    if (state.known.get(key) === 'exit') {
+      state.known.set(key, 'floor');
+    }
+  }
 }
 
 export function canMove() {

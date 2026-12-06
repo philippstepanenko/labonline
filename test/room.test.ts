@@ -329,3 +329,37 @@ describe('Настройка ускоренных ботов', () => {
     expect(room.currentPhase).toBe('over');
   });
 });
+
+describe('Отключение игрока во время игры', () => {
+  it('закрывает один выход и присылает его координаты', () => {
+    const { sent, sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addPlayer('guest', 'Guest', sendFor('guest'));
+    room.addPlayer('third', 'Third', sendFor('third'));
+    room.setReady('owner', true);
+    room.setReady('guest', true);
+    room.setReady('third', true);
+
+    expect(room.currentPhase).toBe('playing');
+
+    const lastState = (id: string) =>
+      (sent.get(id) ?? [])
+        .filter(
+          (
+            message,
+          ): message is Extract<ServerMessage, { type: 'state' }> =>
+            message.type === 'state',
+        )
+        .at(-1);
+
+    expect(lastState('owner')?.exitsRemaining).toBe(2);
+
+    room.removePlayer('guest');
+
+    const state = lastState('owner');
+    expect(state?.exitsRemaining).toBe(1);
+    expect(state?.removedExits).toHaveLength(1);
+  });
+});
