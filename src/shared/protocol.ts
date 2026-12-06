@@ -98,6 +98,7 @@ export interface StateMessage {
   removedExits: [number, number][];
   escapes: EscapeRecord[];
   log: string[];
+  spectatorFastBots: boolean;
   spectate?: SpectateState;
 }
 
@@ -134,6 +135,7 @@ export type ClientMessage =
   | { type: 'setColor'; hue: number }
   | { type: 'ready'; value: boolean }
   | { type: 'setFastBots'; value: boolean }
+  | { type: 'setSpectatorFastBots'; value: boolean }
   | { type: 'move'; dir: Dir }
   | { type: 'chooseAction'; action: 'swap' | 'fight' }
   | { type: 'respondSwap'; accept: boolean }

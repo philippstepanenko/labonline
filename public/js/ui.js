@@ -317,6 +317,7 @@ function renderSpectate() {
     spectate.mode === 'auto'
       ? `Авто: ${escapeHtml(spectate.targetName)}`
       : `Смотрите за ${escapeHtml(spectate.targetName)}`;
+  $('#spectate-fast-bots').checked = Boolean(state.spectatorFastBots);
 }
 
 function namedPlayerLabel(player) {

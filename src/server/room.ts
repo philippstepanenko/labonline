@@ -93,6 +93,7 @@ export class Room {
   private mazeAlgorithm: MazeAlgorithmChoice;
   private corridorWidth: CorridorWidthChoice;
   private fastBots = false;
+  private spectatorFastBots = false;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -396,6 +397,29 @@ export class Room {
     return { ok: true };
   }
 
+  setSpectatorFastBots(id: string, value: boolean): RoomActionResult {
+    if (this.phase !== 'playing' || !this.game) {
+      return {
+        ok: false,
+        code: 'game_running',
+        message: 'Ускорять ботов можно только во время игры',
+      };
+    }
+    const player = this.players.get(id);
+    if (!player || player.bot) {
+      return {
+        ok: false,
+        code: 'not_in_room',
+        message: 'Игрок не найден в комнате',
+      };
+    }
+
+    this.spectatorFastBots = Boolean(value);
+    this.game.refreshState();
+    this.scheduleBot();
+    return { ok: true };
+  }
+
   setColor(id: string, hue: number): RoomActionResult {
     if (this.phase !== 'lobby') {
       return {
@@ -533,6 +557,18 @@ export class Room {
         return;
       }
 
+      case 'setSpectatorFastBots': {
+        const result = this.setSpectatorFastBots(id, message.value);
+        if (!result.ok) {
+          this.sendTo(player, {
+            type: 'error',
+            code: result.code,
+            message: result.message,
+          });
+        }
+        return;
+      }
+
       case 'move':
         if (this.phase === 'playing' && this.game) {
           if (VALID_DIRS.has(message.dir)) {
@@ -641,6 +677,7 @@ export class Room {
       algorithm: maze.algorithm,
       corridorWidth: maze.corridorWidth,
       rng: this.rng,
+      spectatorFastBots: () => this.spectatorFastBots,
       onOver: () => {
         this.clearBotTimer();
         this.phase = 'over';
@@ -677,6 +714,7 @@ export class Room {
     this.phase = 'lobby';
     this.game = null;
     this.overAcks.clear();
+    this.spectatorFastBots = false;
 
     for (const player of [...this.players.values()]) {
       if (!player.connected) {
@@ -799,7 +837,10 @@ export class Room {
     this.clearBotTimer();
     if (this.phase !== 'playing' || !this.game) return;
 
-    if (this.fastBots && !hasActiveHuman(this.players.values())) {
+    if (
+      (this.fastBots || this.spectatorFastBots) &&
+      !hasActiveHuman(this.players.values())
+    ) {
       this.playBotsInstantly();
       return;
     }
@@ -829,7 +870,10 @@ export class Room {
       const game = this.game;
       if (this.phase !== 'playing' || !game) return;
 
-      if (!this.fastBots || hasActiveHuman(this.players.values())) {
+      if (
+        (!this.fastBots && !this.spectatorFastBots) ||
+        hasActiveHuman(this.players.values())
+      ) {
         this.scheduleNextBot(BOT_ACTION_DELAY_MS);
         return;
       }

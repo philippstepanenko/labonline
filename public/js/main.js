@@ -318,6 +318,15 @@ document
     });
   });
 
+document
+  .querySelector('#spectate-fast-bots')
+  .addEventListener('change', (event) => {
+    ensureConnection().send({
+      type: 'setSpectatorFastBots',
+      value: event.target.checked,
+    });
+  });
+
 document.querySelector('#lobby-players').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-bot-id]');
   if (!button) return;

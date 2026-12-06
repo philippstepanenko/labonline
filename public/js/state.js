@@ -32,6 +32,7 @@ export const state = {
   escapes: [],
   over: null,
   spectate: null,
+  spectatorFastBots: false,
   watchedId: null,
   busy: false,
   viewTiles: DEFAULT_VIEW_TILES,
@@ -81,6 +82,7 @@ export function resetForStart(message) {
   state.exitsRemaining = 0;
   state.escapes = [];
   state.spectate = null;
+  state.spectatorFastBots = false;
   state.watchedId = null;
 }
 
@@ -108,6 +110,7 @@ export function applyState(message) {
   state.escapes = message.escapes ?? [];
   state.busy = false;
   state.spectate = message.spectate ?? null;
+  state.spectatorFastBots = Boolean(message.spectatorFastBots);
   state.watchedId = message.spectate?.targetId ?? null;
   state.visibleNow = new Set();
 

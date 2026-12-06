@@ -330,6 +330,50 @@ describe('Настройка ускоренных ботов', () => {
   });
 });
 
+describe('Ускорение ходов наблюдателем', () => {
+  it('включается, даже если чекбокс в лобби выключен', () => {
+    vi.useFakeTimers();
+    const { sent, sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addBot('owner');
+    room.setReady('owner', true);
+
+    expect(room.currentPhase).toBe('playing');
+
+    const internals = room as unknown as {
+      players: Map<string, { active: boolean; escaped: boolean }>;
+    };
+    const owner = internals.players.get('owner')!;
+    owner.active = false;
+    owner.escaped = true;
+
+    expect(room.setSpectatorFastBots('owner', true)).toEqual({ ok: true });
+    expect(room.currentPhase).toBe('over');
+
+    const lastState = (sent.get('owner') ?? [])
+      .filter(
+        (message): message is Extract<ServerMessage, { type: 'state' }> =>
+          message.type === 'state',
+      )
+      .at(-1);
+    expect(lastState?.spectatorFastBots).toBe(true);
+  });
+
+  it('доступно только во время игры', () => {
+    const { sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+
+    expect(room.setSpectatorFastBots('owner', true)).toMatchObject({
+      ok: false,
+      code: 'game_running',
+    });
+  });
+});
+
 describe('Отключение игрока во время игры', () => {
   it('закрывает один выход и присылает его координаты', () => {
     const { sent, sendFor } = collect();

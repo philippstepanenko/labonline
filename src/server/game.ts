@@ -75,6 +75,7 @@ export interface GameOptions {
   corridorWidth?: CorridorWidth;
   rng?: RNG;
   onOver?: (escaped: string[], losers: string[]) => void;
+  spectatorFastBots?: () => boolean;
 }
 
 export interface DebugPlayer {
@@ -113,6 +114,7 @@ export class Game {
   private readonly corridorWidth: CorridorWidth;
   private readonly rng: RNG;
   private readonly onOver?: (escaped: string[], losers: string[]) => void;
+  private readonly getSpectatorFastBots: () => boolean;
 
   private turnIndex = 0;
   private stepsSinceRoundStart = 0;
@@ -134,6 +136,7 @@ export class Game {
       options.corridorWidth ?? DEFAULT_CORRIDOR_WIDTH;
     this.rng = options.rng ?? Math.random;
     this.onOver = options.onOver;
+    this.getSpectatorFastBots = options.spectatorFastBots ?? (() => false);
     this.startCount = this.order.length;
 
     for (const player of this.players) {
@@ -476,6 +479,7 @@ export class Game {
       removedExits: this.removedExitList(),
       escapes: this.escapes.map((record) => ({ ...record })),
       log: [...this.log],
+      spectatorFastBots: this.getSpectatorFastBots(),
       ...(spectateTarget
         ? {
             spectate: {
@@ -507,6 +511,10 @@ export class Game {
       })),
       exitsRemaining: this.exits.size,
     };
+  }
+
+  refreshState(): void {
+    this.broadcastState();
   }
 
   knownFor(playerId: string): Map<string, CellChar> {
