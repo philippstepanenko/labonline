@@ -349,15 +349,10 @@ function renderPlayers() {
   const list = $('#players-panel');
   list.innerHTML = playersInTurnOrder()
     .map((player) => {
-      const tags = [`энергия: ${player.energy}`];
-      if (player.id === state.youId) tags.push('вы');
-      if (player.bot) tags.push('бот');
-      if (player.isTurn && state.phase === 'playing') tags.push('ходит');
-      if (player.id === state.watchedId) tags.push('наблюдаете');
+      const tags = [];
       if (player.escaped) tags.push('сбежал');
       else if (!player.connected) tags.push('отключён');
-      else if (player.defeated && player.energy < 1) tags.push('повержен');
-      else if (player.energy < 1) tags.push('нет энергии');
+      else if (player.defeated && player.energy < 1) tags.push(`энергия: ${player.energy}`);
 
       const classes = [
         player.isTurn && state.phase === 'playing' ? 'current' : '',
