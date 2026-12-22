@@ -150,6 +150,8 @@ export class BoardRenderer {
 
         ctx.fillStyle = fill;
         ctx.fillRect(x * tile, y * tile, tile, tile);
+        ctx.lineWidth = 1;
+        ctx.lineCap = 'butt';
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
         ctx.strokeRect(x * tile + 0.5, y * tile + 0.5, tile - 1, tile - 1);
 
@@ -163,6 +165,7 @@ export class BoardRenderer {
           const centerX = x * tile + tile / 2;
           const centerY = y * tile + tile / 2;
 
+          ctx.save();
           if (isExit) {
             ctx.beginPath();
             ctx.arc(centerX, centerY, tile * 0.2, 0, Math.PI * 2);
@@ -184,6 +187,7 @@ export class BoardRenderer {
               ctx.stroke();
             }
           }
+          ctx.restore();
         }
       }
     }
