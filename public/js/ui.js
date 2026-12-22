@@ -120,7 +120,22 @@ export function renderRooms(rooms) {
     .join('');
 }
 
+export function shouldSyncMazeSettings(previous, message) {
+  if (!previous) return true;
+  if (previous.roomId !== message.roomId) return true;
+  if (previous.ownerId !== message.ownerId) return true;
+
+  return (
+    previous.mazeWidth !== message.mazeWidth ||
+    previous.mazeHeight !== message.mazeHeight ||
+    (previous.algorithm ?? 'prim') !== (message.algorithm ?? 'prim') ||
+    (previous.corridorWidth ?? 1) !== (message.corridorWidth ?? 1)
+  );
+}
+
 export function renderLobby(message) {
+  const previous = state.lobby;
+  const syncSettings = shouldSyncMazeSettings(previous, message);
   state.lobby = message;
   state.roomId = message.roomId;
   state.ownerId = message.ownerId;
@@ -170,10 +185,12 @@ export function renderLobby(message) {
   const isOwner = message.ownerId === state.youId;
   sizeForm.hidden = !isOwner;
 
-  $('#maze-width').value = String(message.mazeWidth);
-  $('#maze-height').value = String(message.mazeHeight);
-  $('#maze-algorithm').value = state.mazeAlgorithm;
-  $('#maze-corridor').value = String(state.corridorWidth);
+  if (syncSettings) {
+    $('#maze-width').value = String(message.mazeWidth);
+    $('#maze-height').value = String(message.mazeHeight);
+    $('#maze-algorithm').value = state.mazeAlgorithm;
+    $('#maze-corridor').value = String(state.corridorWidth);
+  }
 
   $('#bot-controls').hidden = !isOwner;
   $('#add-bot-button').disabled = message.players.length >= message.maxPlayers;
