@@ -393,6 +393,42 @@ function renderPlayers() {
 const COMPACT_LOG_ENTRIES = 5;
 const MOBILE_LOG_ENTRIES = 3;
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function logPlayerMatcher() {
+  const byName = new Map();
+  for (const player of state.players) {
+    if (!player || !player.name || byName.has(player.name)) continue;
+    byName.set(player.name, player);
+  }
+  if (byName.size === 0) return null;
+
+  const pattern = [...byName.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join('|');
+  return { regex: new RegExp(`(${pattern})`, 'g'), byName };
+}
+
+export function formatLogEntry(entry) {
+  const text = String(entry);
+  const matcher = logPlayerMatcher();
+  if (!matcher) return escapeHtml(text);
+
+  let html = '';
+  let lastIndex = 0;
+  for (const match of text.matchAll(matcher.regex)) {
+    const player = matcher.byName.get(match[0]);
+    html += escapeHtml(text.slice(lastIndex, match.index));
+    html += `<span class="log-player" style="--hue: ${hueForPlayer(player)}">${escapeHtml(match[0])}</span>`;
+    lastIndex = match.index + match[0].length;
+  }
+  html += escapeHtml(text.slice(lastIndex));
+  return html;
+}
+
 export function renderLog() {
   const log = $('#log-panel');
   const toggle = $('#log-toggle');
@@ -409,7 +445,7 @@ export function renderLog() {
   log.classList.toggle('log-compact', !expanded);
   log.classList.toggle('log-expanded', expanded);
   log.innerHTML = entries
-    .map((entry) => `<li>${escapeHtml(entry)}</li>`)
+    .map((entry) => `<li>${formatLogEntry(entry)}</li>`)
     .join('');
   log.hidden = state.eventsCollapsed;
 
@@ -419,8 +455,8 @@ export function renderLog() {
 
   const summary = $('#log-summary');
   if (summary) {
-    summary.textContent = state.log.length
-      ? state.log[state.log.length - 1]
+    summary.innerHTML = state.log.length
+      ? formatLogEntry(state.log[state.log.length - 1])
       : 'Пока событий нет';
     summary.hidden = !state.eventsCollapsed;
   }

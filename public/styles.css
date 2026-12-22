@@ -755,6 +755,11 @@ button.secondary {
   border-left: 2px solid #2a3a57;
 }
 
+.log-player {
+  color: hsl(var(--hue, 210) 70% 52%);
+  font-weight: 600;
+}
+
 .log-compact li {
   display: -webkit-box;
   -webkit-box-orient: vertical;
