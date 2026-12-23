@@ -1,6 +1,7 @@
-import { pointKey, hueForPlayer, state } from './state.js';
-import { BOARD_BACKGROUND, tileColor, WALL_EDGE } from './palette.js';
+import { pointKey, hueForPlayer, hueForId, state } from './state.js';
+import { BOARD_BACKGROUND, playerColor, tileColor, WALL_EDGE } from './palette.js';
 import { fitTileSize, measureBoardArea } from './layout.js';
+import { cellAtBoardPoint } from './controls.js';
 import {
   centerOffset,
   focusPoint,
@@ -16,6 +17,7 @@ export class BoardRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.lastView = null;
   }
 
   resize() {
@@ -26,6 +28,27 @@ export class BoardRenderer {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.lastView = null;
+  }
+
+  cellAt(clientX, clientY) {
+    const view = this.lastView;
+    if (!view) return null;
+
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+
+    const x = ((clientX - rect.left) * view.cssWidth) / rect.width;
+    const y = ((clientY - rect.top) * view.cssHeight) / rect.height;
+
+    return cellAtBoardPoint({
+      x,
+      y,
+      offset: view.offset,
+      tile: view.tile,
+      width: view.width,
+      height: view.height,
+    });
   }
 
   dispose() {
@@ -94,6 +117,21 @@ export class BoardRenderer {
       height,
     });
 
+    this.lastView = {
+      width,
+      height,
+      tile,
+      offset: { ...offset },
+      cssWidth,
+      cssHeight,
+    };
+
+    const escapeHues = new Map();
+    for (const record of current.escapes ?? []) {
+      const hue = Number.isFinite(record.hue) ? record.hue : hueForId(record.id);
+      escapeHues.set(pointKey(record.x, record.y), hue);
+    }
+
     ctx.save();
     ctx.translate(offset.x, offset.y);
 
@@ -104,13 +142,16 @@ export class BoardRenderer {
         if (!cell) continue;
         const visible = current.visibleNow.has(key);
 
-        const isExit = cell === 'exit' || cell === 'exitUsed';
-        const fill = isExit
+        const isExit = cell === 'exit';
+        const isExitUsed = cell === 'exitUsed';
+        const fill = isExit || isExitUsed
           ? tileColor('floor', visible)
           : tileColor(cell, visible);
 
         ctx.fillStyle = fill;
         ctx.fillRect(x * tile, y * tile, tile, tile);
+        ctx.lineWidth = 1;
+        ctx.lineCap = 'butt';
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
         ctx.strokeRect(x * tile + 0.5, y * tile + 0.5, tile - 1, tile - 1);
 
@@ -120,15 +161,33 @@ export class BoardRenderer {
           ctx.strokeRect(x * tile + 1, y * tile + 1, tile - 2, tile - 2);
         }
 
-        if (isExit) {
-          const size = tile * 0.55;
-          ctx.fillStyle = tileColor(cell, visible);
-          ctx.fillRect(
-            x * tile + (tile - size) / 2,
-            y * tile + (tile - size) / 2,
-            size,
-            size,
-          );
+        if (isExit || isExitUsed) {
+          const centerX = x * tile + tile / 2;
+          const centerY = y * tile + tile / 2;
+
+          ctx.save();
+          if (isExit) {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, tile * 0.2, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(1.5, tile * 0.09);
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+          } else {
+            const hue = escapeHues.get(key);
+            if (hue !== undefined) {
+              const half = tile * 0.24;
+              ctx.beginPath();
+              ctx.moveTo(centerX - half, centerY - half);
+              ctx.lineTo(centerX + half, centerY + half);
+              ctx.moveTo(centerX + half, centerY - half);
+              ctx.lineTo(centerX - half, centerY + half);
+              ctx.lineCap = 'round';
+              ctx.lineWidth = Math.max(2, tile * 0.12);
+              ctx.strokeStyle = playerColor(hue);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
         }
       }
     }
@@ -162,7 +221,7 @@ export class BoardRenderer {
         ctx.fillStyle = `hsl(${hue} 70% 52%)`;
         ctx.fill();
 
-        if (player.id === current.youId) {
+        if (player.id === current.youId && player.isTurn) {
           ctx.lineWidth = Math.max(2, tile * 0.11);
           ctx.strokeStyle = '#ffffff';
           ctx.stroke();

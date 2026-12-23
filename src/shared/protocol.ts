@@ -55,6 +55,14 @@ export interface StatePlayer {
   pos?: Point;
 }
 
+export interface EscapeRecord {
+  id: string;
+  name: string;
+  hue: number;
+  x: number;
+  y: number;
+}
+
 export interface VisibleArea {
   origin: Point;
   cells: CellChar[][];
@@ -87,7 +95,11 @@ export interface StateMessage {
   players: StatePlayer[];
   exitsRemaining: number;
   usedExits: [number, number][];
+  removedExits: [number, number][];
+  escapes: EscapeRecord[];
   log: string[];
+  spectatorFastBots: boolean;
+  lobbyFastBots: boolean;
   spectate?: SpectateState;
 }
 
@@ -123,6 +135,8 @@ export type ClientMessage =
   | { type: 'setMazeSize'; width: number; height: number }
   | { type: 'setColor'; hue: number }
   | { type: 'ready'; value: boolean }
+  | { type: 'setFastBots'; value: boolean }
+  | { type: 'setSpectatorFastBots'; value: boolean }
   | { type: 'move'; dir: Dir }
   | { type: 'chooseAction'; action: 'swap' | 'fight' }
   | { type: 'respondSwap'; accept: boolean }
@@ -151,6 +165,7 @@ export type ServerMessage =
       players: LobbyPlayer[];
       maxPlayers: number;
       minPlayers: number;
+      fastBots: boolean;
       canStart: boolean;
     }
   | {

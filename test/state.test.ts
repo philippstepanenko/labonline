@@ -30,6 +30,7 @@ function stateMessage(overrides: Record<string, unknown> = {}) {
     players: [],
     exitsRemaining: 1,
     usedExits: [],
+    removedExits: [],
     log: [],
     ...overrides,
   };
@@ -44,6 +45,14 @@ describe('applyState: карта и использованные выходы', 
     state.logExpanded = true;
     resetForStart({ youId: 'p1', width: 5, height: 5 });
     expect(state.logExpanded).toBe(false);
+  });
+
+  it('сохраняет и сбрасывает флаг ускорения из лобби', () => {
+    applyState(stateMessage({ lobbyFastBots: true }) as never);
+    expect(state.lobbyFastBots).toBe(true);
+
+    resetForStart({ youId: 'p1', width: 5, height: 5 });
+    expect(state.lobbyFastBots).toBe(false);
   });
 
   it('хранит порядок хода и сортирует по нему игроков', () => {
@@ -114,9 +123,44 @@ describe('applyState: карта и использованные выходы', 
     expect(state.known.get('2,1')).toBe('exitUsed');
   });
 
+  it('стирает запомненный выход, когда он закрылся', () => {
+    applyState(
+      stateMessage({
+        visible: {
+          origin: { x: 2, y: 1 },
+          cells: [['E', '#']],
+          exits: [[2, 1]],
+        },
+      }) as never,
+    );
+    expect(state.known.get('2,1')).toBe('exit');
+
+    applyState(
+      stateMessage({
+        visible: {
+          origin: { x: 4, y: 4 },
+          cells: [['.']],
+          exits: [],
+        },
+        removedExits: [[2, 1]],
+      }) as never,
+    );
+
+    expect(state.known.get('2,1')).toBe('floor');
+  });
+
+  it('сохраняет записи о побегах и очищает их при старте', () => {
+    const escapes = [{ id: 'p1', name: 'P1', hue: 0, x: 2, y: 1 }];
+
+    applyState(stateMessage({ escapes }) as never);
+    expect(state.escapes).toEqual(escapes);
+
+    resetForStart({ youId: 'p1', width: 5, height: 5 });
+    expect(state.escapes).toEqual([]);
+  });
+
   it('в режиме наблюдения заменяет карту картой выбранного игрока', () => {
     state.known.set('9,9', 'exit');
-
     applyState(
       stateMessage({
         spectate: {

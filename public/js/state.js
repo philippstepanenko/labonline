@@ -29,8 +29,11 @@ export const state = {
   exitsRemaining: 0,
   log: [],
   logExpanded: false,
+  escapes: [],
   over: null,
   spectate: null,
+  spectatorFastBots: false,
+  lobbyFastBots: false,
   watchedId: null,
   busy: false,
   viewTiles: DEFAULT_VIEW_TILES,
@@ -78,7 +81,10 @@ export function resetForStart(message) {
   state.log = [];
   state.logExpanded = false;
   state.exitsRemaining = 0;
+  state.escapes = [];
   state.spectate = null;
+  state.spectatorFastBots = false;
+  state.lobbyFastBots = false;
   state.watchedId = null;
 }
 
@@ -103,8 +109,11 @@ export function applyState(message) {
   state.players = message.players;
   state.exitsRemaining = message.exitsRemaining;
   state.log = message.log;
+  state.escapes = message.escapes ?? [];
   state.busy = false;
   state.spectate = message.spectate ?? null;
+  state.spectatorFastBots = Boolean(message.spectatorFastBots);
+  state.lobbyFastBots = Boolean(message.lobbyFastBots);
   state.watchedId = message.spectate?.targetId ?? null;
   state.visibleNow = new Set();
 
@@ -131,6 +140,13 @@ export function applyState(message) {
     const key = pointKey(x, y);
     if (state.known.get(key) === 'exit') {
       state.known.set(key, 'exitUsed');
+    }
+  }
+
+  for (const [x, y] of message.removedExits ?? []) {
+    const key = pointKey(x, y);
+    if (state.known.get(key) === 'exit') {
+      state.known.set(key, 'floor');
     }
   }
 }

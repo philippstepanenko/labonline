@@ -120,7 +120,22 @@ export function renderRooms(rooms) {
     .join('');
 }
 
+export function shouldSyncMazeSettings(previous, message) {
+  if (!previous) return true;
+  if (previous.roomId !== message.roomId) return true;
+  if (previous.ownerId !== message.ownerId) return true;
+
+  return (
+    previous.mazeWidth !== message.mazeWidth ||
+    previous.mazeHeight !== message.mazeHeight ||
+    (previous.algorithm ?? 'prim') !== (message.algorithm ?? 'prim') ||
+    (previous.corridorWidth ?? 1) !== (message.corridorWidth ?? 1)
+  );
+}
+
 export function renderLobby(message) {
+  const previous = state.lobby;
+  const syncSettings = shouldSyncMazeSettings(previous, message);
   state.lobby = message;
   state.roomId = message.roomId;
   state.ownerId = message.ownerId;
@@ -170,13 +185,16 @@ export function renderLobby(message) {
   const isOwner = message.ownerId === state.youId;
   sizeForm.hidden = !isOwner;
 
-  $('#maze-width').value = String(message.mazeWidth);
-  $('#maze-height').value = String(message.mazeHeight);
-  $('#maze-algorithm').value = state.mazeAlgorithm;
-  $('#maze-corridor').value = String(state.corridorWidth);
+  if (syncSettings) {
+    $('#maze-width').value = String(message.mazeWidth);
+    $('#maze-height').value = String(message.mazeHeight);
+    $('#maze-algorithm').value = state.mazeAlgorithm;
+    $('#maze-corridor').value = String(state.corridorWidth);
+  }
 
   $('#bot-controls').hidden = !isOwner;
   $('#add-bot-button').disabled = message.players.length >= message.maxPlayers;
+  $('#maze-fast-bots').checked = Boolean(message.fastBots);
 
   const hint = $('#lobby-hint');
   if (message.canStart) {
@@ -292,6 +310,17 @@ export function renderGame() {
   renderLog();
 }
 
+export function spectateFastBotsControl({
+  spectatorFastBots,
+  lobbyFastBots,
+}) {
+  const disabled = Boolean(lobbyFastBots);
+  return {
+    checked: disabled || Boolean(spectatorFastBots),
+    disabled,
+  };
+}
+
 function renderSpectate() {
   const spectate = state.spectate;
   const panel = $('#spectate-panel');
@@ -316,6 +345,12 @@ function renderSpectate() {
     spectate.mode === 'auto'
       ? `Авто: ${escapeHtml(spectate.targetName)}`
       : `Смотрите за ${escapeHtml(spectate.targetName)}`;
+  const fastBotsControl = spectateFastBotsControl({
+    spectatorFastBots: state.spectatorFastBots,
+    lobbyFastBots: state.lobbyFastBots,
+  });
+  $('#spectate-fast-bots').checked = fastBotsControl.checked;
+  $('#spectate-fast-bots').disabled = fastBotsControl.disabled;
 }
 
 function namedPlayerLabel(player) {
@@ -347,15 +382,10 @@ function renderPlayers() {
   const list = $('#players-panel');
   list.innerHTML = playersInTurnOrder()
     .map((player) => {
-      const tags = [`энергия: ${player.energy}`];
-      if (player.id === state.youId) tags.push('вы');
-      if (player.bot) tags.push('бот');
-      if (player.isTurn && state.phase === 'playing') tags.push('ходит');
-      if (player.id === state.watchedId) tags.push('наблюдаете');
+      const tags = [];
       if (player.escaped) tags.push('сбежал');
       else if (!player.connected) tags.push('отключён');
-      else if (player.defeated && player.energy < 1) tags.push('повержен');
-      else if (player.energy < 1) tags.push('нет энергии');
+      else if (player.defeated && player.energy < 1) tags.push(`энергия: ${player.energy}`);
 
       const classes = [
         player.isTurn && state.phase === 'playing' ? 'current' : '',
@@ -391,6 +421,42 @@ function renderPlayers() {
 const COMPACT_LOG_ENTRIES = 5;
 const MOBILE_LOG_ENTRIES = 3;
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function logPlayerMatcher() {
+  const byName = new Map();
+  for (const player of state.players) {
+    if (!player || !player.name || byName.has(player.name)) continue;
+    byName.set(player.name, player);
+  }
+  if (byName.size === 0) return null;
+
+  const pattern = [...byName.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join('|');
+  return { regex: new RegExp(`(${pattern})`, 'g'), byName };
+}
+
+export function formatLogEntry(entry) {
+  const text = String(entry);
+  const matcher = logPlayerMatcher();
+  if (!matcher) return escapeHtml(text);
+
+  let html = '';
+  let lastIndex = 0;
+  for (const match of text.matchAll(matcher.regex)) {
+    const player = matcher.byName.get(match[0]);
+    html += escapeHtml(text.slice(lastIndex, match.index));
+    html += `<span class="log-player" style="--hue: ${hueForPlayer(player)}">${escapeHtml(match[0])}</span>`;
+    lastIndex = match.index + match[0].length;
+  }
+  html += escapeHtml(text.slice(lastIndex));
+  return html;
+}
+
 export function renderLog() {
   const log = $('#log-panel');
   const toggle = $('#log-toggle');
@@ -407,7 +473,7 @@ export function renderLog() {
   log.classList.toggle('log-compact', !expanded);
   log.classList.toggle('log-expanded', expanded);
   log.innerHTML = entries
-    .map((entry) => `<li>${escapeHtml(entry)}</li>`)
+    .map((entry) => `<li>${formatLogEntry(entry)}</li>`)
     .join('');
   log.hidden = state.eventsCollapsed;
 
@@ -417,8 +483,8 @@ export function renderLog() {
 
   const summary = $('#log-summary');
   if (summary) {
-    summary.textContent = state.log.length
-      ? state.log[state.log.length - 1]
+    summary.innerHTML = state.log.length
+      ? formatLogEntry(state.log[state.log.length - 1])
       : 'Пока событий нет';
     summary.hidden = !state.eventsCollapsed;
   }

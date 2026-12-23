@@ -6,6 +6,7 @@ import type {
   CellChar,
   CorridorWidth,
   Dir,
+  EscapeRecord,
   EventKind,
   MazeAlgorithm,
   NamedPlayer,
@@ -74,6 +75,8 @@ export interface GameOptions {
   corridorWidth?: CorridorWidth;
   rng?: RNG;
   onOver?: (escaped: string[], losers: string[]) => void;
+  spectatorFastBots?: () => boolean;
+  lobbyFastBots?: () => boolean;
 }
 
 export interface DebugPlayer {
@@ -104,6 +107,7 @@ export class Game {
   private readonly walls: boolean[][];
   private readonly exits: Set<string>;
   private readonly usedExits = new Set<string>();
+  private readonly removedExits = new Set<string>();
   private readonly players: GamePlayer[];
   private readonly byId = new Map<string, GamePlayer>();
   private readonly order: string[];
@@ -111,12 +115,15 @@ export class Game {
   private readonly corridorWidth: CorridorWidth;
   private readonly rng: RNG;
   private readonly onOver?: (escaped: string[], losers: string[]) => void;
+  private readonly getSpectatorFastBots: () => boolean;
+  private readonly getLobbyFastBots: () => boolean;
 
   private turnIndex = 0;
   private stepsSinceRoundStart = 0;
   private pending: PendingInteraction | null = null;
   private currentPhase: 'playing' | 'over' = 'playing';
   private log: string[] = [];
+  private readonly escapes: EscapeRecord[] = [];
   private readonly spectatePrefs = new Map<string, SpectatePreference>();
 
   constructor(options: GameOptions) {
@@ -131,6 +138,8 @@ export class Game {
       options.corridorWidth ?? DEFAULT_CORRIDOR_WIDTH;
     this.rng = options.rng ?? Math.random;
     this.onOver = options.onOver;
+    this.getSpectatorFastBots = options.spectatorFastBots ?? (() => false);
+    this.getLobbyFastBots = options.lobbyFastBots ?? (() => false);
     this.startCount = this.order.length;
 
     for (const player of this.players) {
@@ -316,6 +325,9 @@ export class Game {
       return;
     }
 
+    const closedExit = wasActive ? this.closeExitNearest(player.pos) : false;
+    const closedNote = closedExit ? ', один из выходов закрылся' : '';
+
     const pendingInvolvesPlayer =
       this.pending !== null &&
       (this.pending.initiatorId === playerId ||
@@ -326,7 +338,7 @@ export class Game {
       if (wasActive) {
         this.logMessage(
           'disconnect',
-          `${player.name} отключился, взаимодействие отменено`,
+          `${player.name} отключился, взаимодействие отменено${closedNote}`,
         );
       }
       this.finishTurn();
@@ -334,7 +346,10 @@ export class Game {
     }
 
     if (wasActive) {
-      this.logMessage('disconnect', `${player.name} отключился`);
+      this.logMessage(
+        'disconnect',
+        `${player.name} отключился${closedNote}`,
+      );
     }
 
     if (this.currentPlayerId === playerId) {
@@ -464,7 +479,11 @@ export class Game {
       players: visiblePlayers,
       exitsRemaining: this.exits.size,
       usedExits: this.usedExitList(),
+      removedExits: this.removedExitList(),
+      escapes: this.escapes.map((record) => ({ ...record })),
       log: [...this.log],
+      spectatorFastBots: this.getSpectatorFastBots(),
+      lobbyFastBots: this.getLobbyFastBots(),
       ...(spectateTarget
         ? {
             spectate: {
@@ -498,9 +517,17 @@ export class Game {
     };
   }
 
+  refreshState(): void {
+    this.broadcastState();
+  }
+
   knownFor(playerId: string): Map<string, CellChar> {
     const player = this.byId.get(playerId);
-    return new Map(player?.known ?? []);
+    const known = new Map(player?.known ?? []);
+    for (const key of this.removedExits) {
+      if (known.has(key)) known.set(key, '.');
+    }
+    return known;
   }
 
   private currentPlayer(): GamePlayer | null {
@@ -583,6 +610,36 @@ export class Game {
     return result;
   }
 
+  private removedExitList(): [number, number][] {
+    const result: [number, number][] = [];
+    for (const key of this.removedExits) {
+      const [x, y] = key.split(',').map(Number);
+      if (Number.isFinite(x) && Number.isFinite(y)) result.push([x, y]);
+    }
+    return result;
+  }
+
+  private closeExitNearest(from: Point): boolean {
+    let nearestKey: string | null = null;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+
+    for (const key of this.exits) {
+      const [x, y] = key.split(',').map(Number);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const distance = Math.abs(x - from.x) + Math.abs(y - from.y);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestKey = key;
+      }
+    }
+
+    if (!nearestKey) return false;
+
+    this.exits.delete(nearestKey);
+    this.removedExits.add(nearestKey);
+    return true;
+  }
+
   private serializeKnown(
     player: GamePlayer,
   ): Array<[number, number, CellChar]> {
@@ -596,6 +653,7 @@ export class Game {
       let cell = remembered;
       if (this.exits.has(key)) cell = 'E';
       else if (this.usedExits.has(key)) cell = 'X';
+      else if (this.removedExits.has(key)) cell = '.';
 
       entries.push([x, y, cell]);
     }
@@ -612,6 +670,13 @@ export class Game {
   private escape(player: GamePlayer): void {
     player.escaped = true;
     player.active = false;
+    this.escapes.push({
+      id: player.id,
+      name: player.name,
+      hue: player.hue,
+      x: player.pos.x,
+      y: player.pos.y,
+    });
     this.exits.delete(cellKey(player.pos.x, player.pos.y));
     this.usedExits.add(cellKey(player.pos.x, player.pos.y));
     this.logMessage('escape', `${player.name} нашёл выход и сбежал!`);
@@ -683,10 +748,7 @@ export class Game {
     const escapedPlayers = this.players.filter((player) => player.escaped);
     const activePlayers = this.players.filter((player) => player.active);
 
-    if (
-      escapedPlayers.length < this.startCount - 1 &&
-      activePlayers.length > 0
-    ) {
+    if (activePlayers.length > 1) {
       return false;
     }
 

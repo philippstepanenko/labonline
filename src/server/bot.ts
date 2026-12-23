@@ -4,6 +4,18 @@ import { cellKey, type RNG } from './maze';
 
 export const BOT_ACTION_DELAY_MS = 450;
 
+interface PlayerLike {
+  bot?: boolean;
+  active: boolean;
+}
+
+export function hasActiveHuman(players: Iterable<PlayerLike>): boolean {
+  for (const player of players) {
+    if (!player.bot && player.active) return true;
+  }
+  return false;
+}
+
 const DIRS: ReadonlyArray<{ dir: Dir; dx: number; dy: number }> = [
   { dir: 'up', dx: 0, dy: -1 },
   { dir: 'down', dx: 0, dy: 1 },

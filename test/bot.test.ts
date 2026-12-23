@@ -3,6 +3,7 @@ import {
   chooseBotAction,
   chooseBotSwapResponse,
   chooseExploreDir,
+  hasActiveHuman,
   nextBotId,
   performBotAction,
 } from '../src/server/bot';
@@ -149,5 +150,31 @@ describe('ИИ ботов', () => {
     expect(performBotAction(game, 'bot', () => 0.9)).toBe(true);
     expect(game.debug().pending?.stage).toBe('awaitSwap');
     expect(nextBotId(game, new Set(['bot']))).toBeNull();
+  });
+});
+
+describe('hasActiveHuman', () => {
+  it('возвращает true, пока есть активный человек', () => {
+    expect(
+      hasActiveHuman([
+        { bot: false, active: false },
+        { bot: true, active: true },
+      ]),
+    ).toBe(false);
+    expect(
+      hasActiveHuman([
+        { bot: false, active: true },
+        { bot: true, active: true },
+      ]),
+    ).toBe(true);
+  });
+
+  it('возвращает false, когда остались только боты', () => {
+    expect(
+      hasActiveHuman([
+        { bot: true, active: true },
+        { bot: false, active: false },
+      ]),
+    ).toBe(false);
   });
 });

@@ -62,6 +62,10 @@ function isClientMessage(value: unknown): value is ClientMessage {
       return typeof value.hue === 'number';
     case 'ready':
       return typeof value.value === 'boolean';
+    case 'setFastBots':
+      return typeof value.value === 'boolean';
+    case 'setSpectatorFastBots':
+      return typeof value.value === 'boolean';
     case 'move':
       return (
         value.dir === 'up' ||
