@@ -76,6 +76,7 @@ export interface GameOptions {
   rng?: RNG;
   onOver?: (escaped: string[], losers: string[]) => void;
   spectatorFastBots?: () => boolean;
+  lobbyFastBots?: () => boolean;
 }
 
 export interface DebugPlayer {
@@ -115,6 +116,7 @@ export class Game {
   private readonly rng: RNG;
   private readonly onOver?: (escaped: string[], losers: string[]) => void;
   private readonly getSpectatorFastBots: () => boolean;
+  private readonly getLobbyFastBots: () => boolean;
 
   private turnIndex = 0;
   private stepsSinceRoundStart = 0;
@@ -137,6 +139,7 @@ export class Game {
     this.rng = options.rng ?? Math.random;
     this.onOver = options.onOver;
     this.getSpectatorFastBots = options.spectatorFastBots ?? (() => false);
+    this.getLobbyFastBots = options.lobbyFastBots ?? (() => false);
     this.startCount = this.order.length;
 
     for (const player of this.players) {
@@ -480,6 +483,7 @@ export class Game {
       escapes: this.escapes.map((record) => ({ ...record })),
       log: [...this.log],
       spectatorFastBots: this.getSpectatorFastBots(),
+      lobbyFastBots: this.getLobbyFastBots(),
       ...(spectateTarget
         ? {
             spectate: {

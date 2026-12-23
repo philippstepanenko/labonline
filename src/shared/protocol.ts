@@ -99,6 +99,7 @@ export interface StateMessage {
   escapes: EscapeRecord[];
   log: string[];
   spectatorFastBots: boolean;
+  lobbyFastBots: boolean;
   spectate?: SpectateState;
 }
 

@@ -331,6 +331,44 @@ describe('Настройка ускоренных ботов', () => {
 });
 
 describe('Ускорение ходов наблюдателем', () => {
+  it('предвыбирает и блокирует ускорение, если оно включено в лобби', () => {
+    vi.useFakeTimers();
+    const { sent, sendFor } = collect();
+    const room = makeRoom();
+
+    room.addPlayer('owner', 'Owner', sendFor('owner'));
+    room.addBot('owner');
+    expect(room.setFastBots('owner', true)).toEqual({ ok: true });
+    room.setReady('owner', true);
+
+    expect(room.currentPhase).toBe('playing');
+    expect(room.setSpectatorFastBots('owner', false)).toEqual({
+      ok: false,
+      code: 'fast_bots_locked',
+      message: 'Ускорение ботов уже включено в лобби',
+    });
+
+    const internals = room as unknown as {
+      players: Map<string, { active: boolean; escaped: boolean }>;
+      scheduleBot: () => void;
+    };
+    const owner = internals.players.get('owner')!;
+    owner.active = false;
+    owner.escaped = true;
+
+    internals.scheduleBot();
+    expect(room.currentPhase).toBe('over');
+
+    const lastState = (sent.get('owner') ?? [])
+      .filter(
+        (message): message is Extract<ServerMessage, { type: 'state' }> =>
+          message.type === 'state',
+      )
+      .at(-1);
+    expect(lastState?.spectatorFastBots).toBe(false);
+    expect(lastState?.lobbyFastBots).toBe(true);
+  });
+
   it('включается, даже если чекбокс в лобби выключен', () => {
     vi.useFakeTimers();
     const { sent, sendFor } = collect();
@@ -359,6 +397,7 @@ describe('Ускорение ходов наблюдателем', () => {
       )
       .at(-1);
     expect(lastState?.spectatorFastBots).toBe(true);
+    expect(lastState?.lobbyFastBots).toBe(false);
   });
 
   it('доступно только во время игры', () => {

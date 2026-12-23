@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { shouldSyncMazeSettings } from '../public/js/ui.js';
+import {
+  shouldSyncMazeSettings,
+  spectateFastBotsControl,
+} from '../public/js/ui.js';
 
 function lobby(overrides: Record<string, unknown> = {}) {
   return {
@@ -53,5 +56,37 @@ describe('shouldSyncMazeSettings', () => {
     expect(
       shouldSyncMazeSettings(lobby(), lobby({ corridorWidth: 2 })),
     ).toBe(true);
+  });
+});
+
+describe('spectateFastBotsControl', () => {
+  it('предвыбирает и блокирует чекбокс при включённой настройке лобби', () => {
+    expect(
+      spectateFastBotsControl({
+        spectatorFastBots: false,
+        lobbyFastBots: true,
+      }),
+    ).toEqual({ checked: true, disabled: true });
+    expect(
+      spectateFastBotsControl({
+        spectatorFastBots: true,
+        lobbyFastBots: true,
+      }),
+    ).toEqual({ checked: true, disabled: true });
+  });
+
+  it('оставляет чекбокс доступным при выключенной настройке лобби', () => {
+    expect(
+      spectateFastBotsControl({
+        spectatorFastBots: false,
+        lobbyFastBots: false,
+      }),
+    ).toEqual({ checked: false, disabled: false });
+    expect(
+      spectateFastBotsControl({
+        spectatorFastBots: true,
+        lobbyFastBots: false,
+      }),
+    ).toEqual({ checked: true, disabled: false });
   });
 });

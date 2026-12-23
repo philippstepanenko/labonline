@@ -47,6 +47,14 @@ describe('applyState: карта и использованные выходы', 
     expect(state.logExpanded).toBe(false);
   });
 
+  it('сохраняет и сбрасывает флаг ускорения из лобби', () => {
+    applyState(stateMessage({ lobbyFastBots: true }) as never);
+    expect(state.lobbyFastBots).toBe(true);
+
+    resetForStart({ youId: 'p1', width: 5, height: 5 });
+    expect(state.lobbyFastBots).toBe(false);
+  });
+
   it('хранит порядок хода и сортирует по нему игроков', () => {
     resetForStart({
       youId: 'p1',

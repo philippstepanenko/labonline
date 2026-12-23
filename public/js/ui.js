@@ -310,6 +310,17 @@ export function renderGame() {
   renderLog();
 }
 
+export function spectateFastBotsControl({
+  spectatorFastBots,
+  lobbyFastBots,
+}) {
+  const disabled = Boolean(lobbyFastBots);
+  return {
+    checked: disabled || Boolean(spectatorFastBots),
+    disabled,
+  };
+}
+
 function renderSpectate() {
   const spectate = state.spectate;
   const panel = $('#spectate-panel');
@@ -334,7 +345,12 @@ function renderSpectate() {
     spectate.mode === 'auto'
       ? `Авто: ${escapeHtml(spectate.targetName)}`
       : `Смотрите за ${escapeHtml(spectate.targetName)}`;
-  $('#spectate-fast-bots').checked = Boolean(state.spectatorFastBots);
+  const fastBotsControl = spectateFastBotsControl({
+    spectatorFastBots: state.spectatorFastBots,
+    lobbyFastBots: state.lobbyFastBots,
+  });
+  $('#spectate-fast-bots').checked = fastBotsControl.checked;
+  $('#spectate-fast-bots').disabled = fastBotsControl.disabled;
 }
 
 function namedPlayerLabel(player) {

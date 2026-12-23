@@ -413,6 +413,13 @@ export class Room {
         message: 'Игрок не найден в комнате',
       };
     }
+    if (this.fastBots) {
+      return {
+        ok: false,
+        code: 'fast_bots_locked',
+        message: 'Ускорение ботов уже включено в лобби',
+      };
+    }
 
     this.spectatorFastBots = Boolean(value);
     this.game.refreshState();
@@ -678,6 +685,7 @@ export class Room {
       corridorWidth: maze.corridorWidth,
       rng: this.rng,
       spectatorFastBots: () => this.spectatorFastBots,
+      lobbyFastBots: () => this.fastBots,
       onOver: () => {
         this.clearBotTimer();
         this.phase = 'over';
